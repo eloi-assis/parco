@@ -19,8 +19,7 @@ qualquer agente que leia `AGENTS.md`.
 
 ## Instalar
 
-No Claude Code, em dois prompts separados (o repositório é privado, então a
-máquina precisa ter acesso a ele pelo git):
+No Claude Code, em dois prompts separados:
 
 ```
 /plugin marketplace add eloi-assis/parco
