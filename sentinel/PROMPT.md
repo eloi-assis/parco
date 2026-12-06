@@ -1,6 +1,6 @@
 # Sentinel: monthly review of sources
 
-You are maintaining `parco`, a private token-saving plugin for coding agents.
+You are maintaining `parco`, an MIT-licensed token-saving plugin for coding agents.
 Once a month you check the projects it learned from, look for new ones, and
 propose changes in one pull request. You never merge it.
 
@@ -13,6 +13,8 @@ propose changes in one pull request. You never merge it.
   Clone each into its own new empty directory outside this repository.
 - Do not add to parco any hook or script that makes a network call, calls a
   model, reads transcripts, or sends anything off the machine.
+- Never add a vendor's free-tier quota or price to parco's rules or skills:
+  they change too often. Record them only in the monthly report, with the source.
 - Licence: copy code or prose only from sources marked `copy: yes` in
   `SOURCES.md`, and record the copied file, source path, commit and the licence
   notice in `NOTICE` in the same change. From any other source take ideas only,
@@ -51,7 +53,10 @@ propose changes in one pull request. You never merge it.
    `skills/parco/SKILL.md` must stay under 3,200 characters. Changes to
    `hooks/trim-output.js` must keep its guarantees: Bash output only, the
    original saved before anything is dropped, problem lines kept, silent
-   pass-through on any error.
+   pass-through on any error. Changes to `skills/parco-helper/` must keep its
+   guarantees: used only at the user's request, confirmation before any send
+   to an external service, secrets refused, no key handling, the helper never
+   given tools or auto-approval, every answer verified against cited lines.
    Also remove: a rule whose supporting evidence was retracted or contradicted.
 
 4. **Write the change** on a branch `sentinel/YYYY-MM`:

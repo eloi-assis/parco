@@ -1,7 +1,7 @@
 # parco
 
-Skill proprietária para agentes de código: gastar tokens só onde eles compram
-correção. Vale para Claude Code (plugin com hooks) e, só com as regras, para
+Skill para agentes de código: gastar tokens só onde eles compram
+correção. Licença MIT. Vale para Claude Code (plugin com hooks) e, só com as regras, para
 qualquer agente que leia `AGENTS.md`.
 
 ## O que tem aqui
@@ -13,6 +13,7 @@ qualquer agente que leia `AGENTS.md`.
 | `hooks/activate.js` | Coloca as regras no início de cada sessão e em cada subagente. |
 | `hooks/trim-output.js` | Encurta saída de Bash acima de 12 mil caracteres: mantém início, fim e linhas com cara de erro, e grava em arquivo o que recebeu. |
 | `skills/parco-audit/SKILL.md` | `/parco-audit`: mede o custo fixo da sua configuração (CLAUDE.md, MCP, skills, hooks) e ordena os consertos. Só carrega quando chamada. |
+| `skills/parco-helper/` | Opcional, só a pedido (`/parco-helper`): manda leitura em massa para um modelo fora do Claude (local via Ollama, ou um CLI externo que você já configurou) e devolve um resumo com citações `arquivo:linha`, que o Claude confere. |
 | `SOURCES.md` | Registro das fontes: licença, commit revisado, o que foi aproveitado, evidência. |
 | `sentinel/PROMPT.md` | Roteiro da revisão mensal das fontes. Relatórios ficam em `sentinel/reports/`. |
 | `NOTICE` | Créditos e regra para registrar qualquer cópia futura de código de terceiros. |
@@ -44,6 +45,21 @@ Outros agentes: copie `AGENTS.md` para a raiz do projeto.
 Não use junto com Ponytail, Chisle ou caveman: as regras se sobrepõem e você
 paga o texto duas vezes.
 
+## Helper externo (opcional)
+
+Nada é enviado sem pedido seu. Defina o comando do helper, que deve ler o
+prompt na entrada padrão e imprimir a resposta:
+
+```
+export PARCO_HELPER_CMD="ollama run <modelo>"
+```
+
+Com modelo local nada sai da máquina. Com serviço externo, o agente mostra a
+lista de arquivos e pede confirmação antes de cada envio; camadas gratuitas
+podem treinar com o que recebem, então não envie código que não possa ser
+divulgado. Arquivos com cara de segredo, `.git`, binários e arquivos acima de
+1 MB são recusados. Não há medição de quanto isso economiza: meça no seu uso.
+
 ## Desligar
 
 - `PARCO=off`: desliga regras e hook.
@@ -61,5 +77,6 @@ node --test tests/*.test.js
 
 As regras vêm de ideias com evidência nas fontes, mas o conjunto, como está
 aqui, não passou por benchmark próprio. O hook foi testado de ponta a ponta no
-Claude Code 2.1.337. O Claude Code já limita a saída de Bash a cerca de 30 mil
+Claude Code 2.1.337. O helper externo foi testado só com um comando
+simulado, não com um modelo real. O Claude Code já limita a saída de Bash a cerca de 30 mil
 caracteres; o hook reduz isso para perto de 4 mil nos comandos ruidosos.

@@ -2,7 +2,7 @@
 
 The registry the monthly sentinel works from. One row per project. `pin` is the
 commit last reviewed. `copy` says whether that project's licence lets code or
-prose be copied into this proprietary repository (with the notice its licence
+prose be copied into this MIT-licensed repository (with the notice its licence
 requires, recorded in NOTICE); `no` means ideas only, in our own words.
 
 Last full review: 2026-12-06.
@@ -34,6 +34,21 @@ Last full review: 2026-12-06.
 | DanMcInerney/architect-loop | MIT | yes | 28dca7dca75e | A workflow, not a saving; no measurements. Model tiering is already a rule here |
 | ilindaniel/ponytail-lite | MIT | yes | e7b42dc2d384 | A copy of ponytail's rules without evidence of its own |
 
+## Watched: external helper models (basis of the parco-helper add-on)
+
+None of these publishes a measured saving of Claude tokens. Watch for one, and
+for changes in free-tier terms. Never write a vendor quota into parco.
+
+| Repository | Licence | copy | pin | What it is | Verdict when reviewed |
+|---|---|---|---|---|---|
+| szeider/consult7 | MIT | yes | 33ebc7b4b853 | One MCP tool: files plus a question to a large-context model, answer written to a file | Best design, and the model for `ask.js`; uses paid models; passes the API key on the command line |
+| BeehiveInnovations/pal-mcp-server | Apache-2.0 | yes | 7afc7c1cc96e | MCP server for second opinions; shells out to other agent CLIs | Stale since 2025-12; runs other CLIs with auto-approve; tool definitions cost context |
+| jamubc/gemini-mcp-tool | MIT with a non-commercial clause | **no** | 588e73dfff07 | MCP tools over Google's agent CLI | Source of the claim that the free CLI tier ended 2026-06-18 (unverified) |
+| rawveg/ollama-mcp | AGPL-3.0 | **no** | c11354c24d68 | 14 MCP tools over local models | Too many tool definitions; plain `ollama run` is enough |
+| musistudio/claude-code-router | MIT | yes | 6b6ca0cbc473 | Router that swaps the model behind Claude Code | Replaces Claude; not delegation |
+| decolua/9router | MIT | yes | 1f3117cd4102 | Router with account rotation | Routes subscription logins; do not adopt |
+| Alishahryar1/free-claude-code | AGPL-3.0 | **no** | 88a00ba0388e | Proxy running Claude Code on other providers | Replaces Claude; savings claims without method |
+
 ## Rejected: do not re-propose without new evidence
 
 | Repository | Reason |
@@ -45,6 +60,7 @@ Last full review: 2026-12-06.
 Run each with `gh search repos "<query>" --sort stars --limit 15` and also `--sort updated`:
 `token saving claude code`, `token optimization coding agent`, `fewer tokens agent`,
 `context compression agent`, `tool output compression`, `agent cost reduction`,
-`yagni agent skill`, `terse agent skill`; topics `token-optimization`, `token-saving`,
+`yagni agent skill`, `terse agent skill`, `gemini mcp claude code`, `ollama claude code`,
+`local llm subagent claude code`; topics `token-optimization`, `token-saving`,
 `context-engineering`, `claude-code-skills`. Also read what the watched projects
 benchmark themselves against: a rival they pin is a candidate.

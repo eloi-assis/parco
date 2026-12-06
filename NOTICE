@@ -5,7 +5,8 @@ here as a courtesy and so that a future copy of their code is recorded properly.
 If code or prose is ever copied from one of them, add the copied file's path,
 its source path and commit, and the full licence text required by that licence
 to this file in the same change. Copying is allowed only from sources marked
-"copy: yes" in SOURCES.md.
+"copy: yes" in SOURCES.md: parco is MIT-licensed, so it cannot take code
+under non-commercial, source-available or copyleft terms.
 
 - DietrichGebert/ponytail (MIT): the "smallest complete change" ladder.
 - JayPokale/Chisle (MIT): output trimming through a PostToolUse hook with an
