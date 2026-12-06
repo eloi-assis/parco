@@ -18,7 +18,7 @@ Last full review: 2026-12-06.
 | zdk/lowfat | Apache-2.0 | yes | 9754d860853f | `README.md`, `crates/lowfat-plugin/embedded/` | Summary-first git commands | One small repo, directional only |
 | microsoft/TokenEconomizer | MIT | yes | 7993da53b422 | `README.md`, `PLUGIN.md`, `experiments/` | Repository facts in the audit; same failure twice, change approach | Paper: 18-31% lower cost on 277 SWE-Bench tasks, headless; interactive effect unmeasured |
 | alexgreensh/token-optimizer | PolyForm-Noncommercial-1.0.0 | **no** | 21c31fe1535c | `README.md`, `CONTROLLED-A-B-BENCHMARK.md` | The audit checklist items and compaction timing, reworded | One controlled A/B, 20 runs a side: -11% on command-heavy work, -15.7% on a large grep, re-reads inconclusive |
-| rtk-ai/rtk | Apache-2.0 CLI, **BUSL-1.1 engine** | **no** | 96c09ae6a5a7 | `README.md`, `src/filters/`, `CHANGELOG.md` | Nothing copied; its issue list set our safeguards (never hide failures, keep the original) | Independent benchmark below |
+| rtk-ai/rtk | Apache-2.0 CLI, **BUSL-1.1 engine** | **no** | 15bbde24ccd7 | `README.md`, `src/filters/`, `CHANGELOG.md` | Nothing copied; its issue list set our safeguards (never hide failures, keep the original) | Independent benchmark below |
 | tahadz2008/rtk-token-benchmark | MIT | yes | a6f65de9f18c | `README.md` | Where filtering pays: JSON, lockfiles, recursive listings, grep. Where it does not: source reads | 277 files, one machine, no task-success measure |
 | mksglu/context-mode | **Elastic-2.0** | **no** | e2220d17aadc | `README.md`, `src/core/policy/` | Ranged reads over whole-file reads, as a rule only | Own bench in bytes; no quality measure |
 | headroomlabs-ai/headroom | Apache-2.0 | yes | d72e56fbbc58 | `README.md`, `headroom/transforms/read_lifecycle*` | The finding that most Read bytes are stale or superseded | Own traffic data; QA benchmarks, not coding tasks |
@@ -30,9 +30,15 @@ Last full review: 2026-12-06.
 | colbymchenry/codegraph | MIT | yes | 2571b3d11a82 | Needs an index, a daemon and an MCP server; telemetry on by default. Optional separate tool. -44% cost on its own benchmark, quality unmeasured |
 | MinishLab/semble | MIT | yes | 22a6c4c6ec1a | Needs an index and a model download. Retrieval-level evidence only |
 | thedotmack/claude-mem | Apache-2.0 | yes | b1887292f0eb | Background model calls cost tokens; no end-to-end benchmark; analytics on by default |
-| OthmanAdi/planning-with-files | MIT | yes | 33994b7ba5cb | Improves continuity but adds tokens on every tool call |
+| OthmanAdi/planning-with-files | MIT | yes | 0b841ab3c17d | Improves continuity but adds tokens on every tool call |
 | DanMcInerney/architect-loop | MIT | yes | 28dca7dca75e | A workflow, not a saving; no measurements. Model tiering is already a rule here |
 | ilindaniel/ponytail-lite | MIT | yes | e7b42dc2d384 | A copy of ponytail's rules without evidence of its own |
+| ooples/token-optimizer-mcp | MIT | yes | 47fd0b4de6a4 | Hooks, proxy and MCP server for bounded and diff-only reads. Author's paired SWE-bench Verified runs on Sonnet: 0.63x-0.70x cost, 83 vs 84 resolved over nine small runs; its own data say the rules file carried most of the saving. Method only in its PR #559. Parco's read rules already cover it |
+| redhat-et/ripwire | Apache-2.0 | yes | d0d7aabfa825 | Ranked code map CLI plus a SessionStart text. Author's pilot: 8 SWE-bench Lite tasks x 3 seeds on Sonnet, resolution level, -9% output tokens; session text cut turns, token effect within noise. Needs a native binary |
+| ojuschugh1/sqz | Apache-2.0 OR MIT (Elastic-2.0 before 2.0.0) | yes, from 2.0.0 | 68cccfba8d77 | Output compressor with session dedup references. Fixture benchmarks only, fact recall 359/359; task success not measured. 0% on source reads, ls, find. Watch its repeated-output and folding results for the trimmer |
+| vincentkoc/tokenjuice | MIT | yes | e07ec80caf62 | Rule-based command output reducer via PreToolUse rewrite. Fixture token counts only, no task or cost measure; one rival's campaign puts it at -13.6% cost |
+| jgravelle/jcodemunch-mcp | Dual-Use License 1.3 (non-commercial) | **no** | 759ca13266ba | Symbol index MCP server; savings telemetry on by default. Lookup-level benchmark (15 lookups); one third-party A/B, 50 runs on Sonnet, one task: -5.7% cost |
+| Graphify-Labs/graphify | Apache-2.0 (older parts MIT) | yes | da1245e36793 | Knowledge graph with Read/Grep guard hooks fetched via uvx; semantic pass calls a model. Code benchmark is n=6 questions on Opus, coverage not token saving |
 
 ## Watched: external helper models (basis of the parco-helper add-on)
 
@@ -54,6 +60,9 @@ for changes in free-tier terms. Never write a vendor quota into parco.
 | Repository | Reason |
 |---|---|
 | teamchong/pxpipe | Renders context as images; misreads exact data on current Claude models by its own account; rewrites API traffic |
+| HKUDS/TokenWise | "Up to 50%" savings with no method, model or task count; one run per agent. Output filtering with recall, as parco's trimmer already does |
+| lennney/stop-that-shit | Scope-creep guard, not a measured saving; its own paired Codex runs showed no effect over baseline and its EVIDENCE.md says to claim none. Parco's ladder covers the rule |
+| cheaper-inference/OmniRoute | Router over free provider tiers; replaces Claude rather than saving its tokens, like 9router |
 
 ## Search queries for new sources
 
