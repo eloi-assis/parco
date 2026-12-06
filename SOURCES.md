@@ -39,6 +39,7 @@ Last full review: 2026-12-06.
 | vincentkoc/tokenjuice | MIT | yes | e07ec80caf62 | Rule-based command output reducer via PreToolUse rewrite. Fixture token counts only, no task or cost measure; one rival's campaign puts it at -13.6% cost |
 | jgravelle/jcodemunch-mcp | Dual-Use License 1.3 (non-commercial) | **no** | 759ca13266ba | Symbol index MCP server; savings telemetry on by default. Lookup-level benchmark (15 lookups); one third-party A/B, 50 runs on Sonnet, one task: -5.7% cost |
 | Graphify-Labs/graphify | Apache-2.0 (older parts MIT) | yes | da1245e36793 | Knowledge graph with Read/Grep guard hooks fetched via uvx; semantic pass calls a model. Code benchmark is n=6 questions on Opus, coverage not token saving |
+| AxiomCodeAI/axiomcodegraph | **FSL-1.1-Apache-2.0** (source-available) | **no** | 0fa6e1d90392 | Code graph with skill, five MCP tools and hooks; needs a native engine and an index. Benchmarks measure call resolution and Defects4J test selection, not tokens; "up to 50% fewer tool calls" asserted without a published method |
 
 ## Watched: external helper models (basis of the parco-helper add-on)
 
@@ -63,6 +64,7 @@ for changes in free-tier terms. Never write a vendor quota into parco.
 | HKUDS/TokenWise | "Up to 50%" savings with no method, model or task count; one run per agent. Output filtering with recall, as parco's trimmer already does |
 | lennney/stop-that-shit | Scope-creep guard, not a measured saving; its own paired Codex runs showed no effect over baseline and its EVIDENCE.md says to claim none. Parco's ladder covers the rule |
 | cheaper-inference/OmniRoute | Router over free provider tiers; replaces Claude rather than saving its tokens, like 9router |
+| Paritok-official/paritok-4b-v1 | Proxy that rewrites API traffic and compresses with a 4B model; author's own 5-turn A/B on one task, no task-success measure. Same objection as pxpipe |
 
 ## Search queries for new sources
 
