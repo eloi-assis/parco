@@ -1,0 +1,8 @@
+{
+  "name": "parco",
+  "version": "0.1.0",
+  "description": "Spend tokens only where they buy correctness: read less, write less code, say less, delegate cheaply.",
+  "author": { "name": "eloi-assis" },
+  "license": "UNLICENSED",
+  "hooks": "./hooks/hooks.json"
+}

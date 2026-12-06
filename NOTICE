@@ -1,0 +1,18 @@
+parco contains no code copied from other projects. Every file was written for
+this repository. Ideas were taken from the projects below; they are credited
+here as a courtesy and so that a future copy of their code is recorded properly.
+
+If code or prose is ever copied from one of them, add the copied file's path,
+its source path and commit, and the full licence text required by that licence
+to this file in the same change. Copying is allowed only from sources marked
+"copy: yes" in SOURCES.md.
+
+- DietrichGebert/ponytail (MIT): the "smallest complete change" ladder.
+- JayPokale/Chisle (MIT): output trimming through a PostToolUse hook with an
+  allowlist, keeping the tool's response shape; "narrow at the source".
+- JuliusBrussee/caveman (Apache-2.0): the "never cut" floor, bounded tool-run
+  narration, measuring against a plain "answer concisely" control.
+- drona23/claude-token-efficient (MIT): do not re-read unchanged files; keep the
+  rules file small; test each rule against the bare model.
+- zdk/lowfat (Apache-2.0): summary-first git output.
+- microsoft/TokenEconomizer (MIT): repository facts, "same failure twice".
