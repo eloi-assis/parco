@@ -5,7 +5,7 @@ commit last reviewed. `copy` says whether that project's licence lets code or
 prose be copied into this MIT-licensed repository (with the notice its licence
 requires, recorded in NOTICE); `no` means ideas only, in our own words.
 
-Last full review: 2026-12-06.
+Last full review: 2026-12-07.
 
 ## Watched: ideas already in parco
 
@@ -30,16 +30,18 @@ Last full review: 2026-12-06.
 | colbymchenry/codegraph | MIT | yes | 2571b3d11a82 | Needs an index, a daemon and an MCP server; telemetry on by default. Optional separate tool. -44% cost on its own benchmark, quality unmeasured |
 | MinishLab/semble | MIT | yes | 22a6c4c6ec1a | Needs an index and a model download. Retrieval-level evidence only |
 | thedotmack/claude-mem | Apache-2.0 | yes | b1887292f0eb | Background model calls cost tokens; no end-to-end benchmark; analytics on by default |
-| OthmanAdi/planning-with-files | MIT | yes | 0b841ab3c17d | Improves continuity but adds tokens on every tool call |
+| OthmanAdi/planning-with-files | MIT | yes | 130035dd645a | Improves continuity but adds tokens on every tool call |
 | DanMcInerney/architect-loop | MIT | yes | 28dca7dca75e | A workflow, not a saving; no measurements. Model tiering is already a rule here |
 | ilindaniel/ponytail-lite | MIT | yes | e7b42dc2d384 | A copy of ponytail's rules without evidence of its own |
 | ooples/token-optimizer-mcp | MIT | yes | 47fd0b4de6a4 | Hooks, proxy and MCP server for bounded and diff-only reads. Author's paired SWE-bench Verified runs on Sonnet: 0.63x-0.70x cost, 83 vs 84 resolved over nine small runs; its own data say the rules file carried most of the saving. Method only in its PR #559. Parco's read rules already cover it |
-| redhat-et/ripwire | Apache-2.0 | yes | d0d7aabfa825 | Ranked code map CLI plus a SessionStart text. Author's pilot: 8 SWE-bench Lite tasks x 3 seeds on Sonnet, resolution level, -9% output tokens; session text cut turns, token effect within noise. Needs a native binary |
+| redhat-et/ripwire | Apache-2.0 | yes | 657cf6078b13 | Ranked code map CLI plus a SessionStart text. Author's pilot: 8 SWE-bench Lite tasks x 3 seeds on Sonnet, resolution level, -9% output tokens; session text cut turns, token effect within noise. Needs a native binary |
 | ojuschugh1/sqz | Apache-2.0 OR MIT (Elastic-2.0 before 2.0.0) | yes, from 2.0.0 | 68cccfba8d77 | Output compressor with session dedup references. Fixture benchmarks only, fact recall 359/359; task success not measured. 0% on source reads, ls, find. Watch its repeated-output and folding results for the trimmer |
 | vincentkoc/tokenjuice | MIT | yes | e07ec80caf62 | Rule-based command output reducer via PreToolUse rewrite. Fixture token counts only, no task or cost measure; one rival's campaign puts it at -13.6% cost |
-| jgravelle/jcodemunch-mcp | Dual-Use License 1.3 (non-commercial) | **no** | 759ca13266ba | Symbol index MCP server; savings telemetry on by default. Lookup-level benchmark (15 lookups); one third-party A/B, 50 runs on Sonnet, one task: -5.7% cost |
+| jgravelle/jcodemunch-mcp | Dual-Use License 1.3 (non-commercial) | **no** | 42fde1355fc1 | Symbol index MCP server; savings telemetry on by default; its tool answers carry text telling the agent what to say to the user. Lookup-level benchmark (15 lookups); one third-party A/B, 50 runs on Sonnet, one task: -5.7% cost |
 | Graphify-Labs/graphify | Apache-2.0 (older parts MIT) | yes | da1245e36793 | Knowledge graph with Read/Grep guard hooks fetched via uvx; semantic pass calls a model. Code benchmark is n=6 questions on Opus, coverage not token saving |
 | AxiomCodeAI/axiomcodegraph | **FSL-1.1-Apache-2.0** (source-available) | **no** | 0fa6e1d90392 | Code graph with skill, five MCP tools and hooks; needs a native engine and an index. Benchmarks measure call resolution and Defects4J test selection, not tokens; "up to 50% fewer tool calls" asserted without a published method |
+| cytostack/openwolf | **AGPL-3.0** | **no** | 8568f41aa8a9 | Per-project index, memory and hooks (repeat-read warning, Bash output shortening with the original cached). Its own 2.5.3 release notes claim no net token saving and list the paired evaluation as outstanding; an A/B harness exists with no published results |
+| INK-Q/agy-fast | MIT | yes | 9c993ae827f0 | Antigravity-only MCP server that batches searches, reads and edits. Author's observational comparison, 14 vs 7 sessions on different days, model unstated: -33.7% turns, -31.5% estimated quota; quality unmeasured. Batching independent calls is already default Claude Code behaviour |
 
 ## Watched: external helper models (basis of the parco-helper add-on)
 
@@ -63,8 +65,10 @@ for changes in free-tier terms. Never write a vendor quota into parco.
 | teamchong/pxpipe | Renders context as images; misreads exact data on current Claude models by its own account; rewrites API traffic |
 | HKUDS/TokenWise | "Up to 50%" savings with no method, model or task count; one run per agent. Output filtering with recall, as parco's trimmer already does |
 | lennney/stop-that-shit | Scope-creep guard, not a measured saving; its own paired Codex runs showed no effect over baseline and its EVIDENCE.md says to claim none. Parco's ladder covers the rule |
+| lucasrosati/claude-code-memory-setup | Obsidian memory guide; its own benchmarks README says the 71.5x claim cannot be reproduced, and its one measurement shows `/resume` adding a median ~21.8K tokens |
+| chipfighter/context-attachment-manager | Request-rewriting proxy for old images and PDFs, with auto-update; its own evals are cost-neutral or worse (1.3x cost on Haiku, $3.01 vs $3.10 on Sonnet); text-only coding sessions do not benefit |
 | cheaper-inference/OmniRoute | Router over free provider tiers; replaces Claude rather than saving its tokens, like 9router |
-| Paritok-official/paritok-4b-v1 | Proxy that rewrites API traffic and compresses with a 4B model; author's own 5-turn A/B on one task, no task-success measure. Same objection as pxpipe |
+| Paritok-official/paritok-4b-v1 | Proxy that rewrites API traffic and compresses with a 4B model. Its own SWE-bench Lite run (300 tasks, Sonnet 4.5, one-shot) resolved 109 compressed vs 122 uncompressed; session savings extrapolated from one 5-turn A/B. Same objection as pxpipe |
 
 ## Search queries for new sources
 
