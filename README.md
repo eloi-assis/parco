@@ -14,6 +14,7 @@ qualquer agente que leia `AGENTS.md`.
 | `hooks/trim-output.js` | Encurta saída de Bash acima de 12 mil caracteres: mantém início, fim e linhas com cara de erro, e grava em arquivo o que recebeu. |
 | `skills/parco-audit/SKILL.md` | `/parco-audit`: mede o custo fixo da sua configuração (CLAUDE.md, MCP, skills, hooks) e ordena os consertos. Só carrega quando chamada. |
 | `skills/parco-helper/` | Opcional, só a pedido (`/parco-helper`): manda leitura em massa para um modelo fora do Claude (local via Ollama, ou um CLI externo que você já configurou) e devolve um resumo com citações `arquivo:linha`, que o Claude confere. |
+| `skills/parco-measure/` | `/parco-measure`: lê as transcrições das sessões e compara o mesmo trabalho com algo desligado e ligado (viagens, tokens reenviados, custo registrado, tempo). É como se decide se uma regra, um gancho ou o próprio parco economiza de fato. |
 | `SOURCES.md` | Registro das fontes: licença, commit revisado, o que foi aproveitado, evidência. |
 | `sentinel/PROMPT.md` | Roteiro da revisão mensal das fontes. Relatórios ficam em `sentinel/reports/`. |
 | `NOTICE` | Créditos e regra para registrar qualquer cópia futura de código de terceiros. |
