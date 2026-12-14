@@ -21,23 +21,29 @@ qualquer agente que leia `AGENTS.md`.
 
 ## Instalar
 
-No Claude Code, em dois prompts separados:
+O parco é distribuído só pelo marketplace `eloipa-plugins` (repositório `eloi-assis/eloipa-plugins`).
+
+Em todas as sessões da conta, nuvem incluída: em claude.ai/customize/plugins, **Add → Add marketplace** → `eloi-assis/eloipa-plugins`, ligue o `parco` em claude.ai/customize/plugins/yours e abra uma sessão nova.
+
+Só num computador, em dois prompts separados:
 
 ```
-/plugin marketplace add eloi-assis/parco
+/plugin marketplace add eloi-assis/eloipa-plugins
 ```
 ```
-/plugin install parco@parco
+/plugin install parco@eloipa-plugins
 ```
 
-Para um projeto oferecer o plugin a quem o abrir, em `.claude/settings.json`:
+Uma cópia instalada no computador tem precedência sobre a da conta; use uma das duas.
+
+Para um projeto oferecer o plugin a quem o abrir no computador, em `.claude/settings.json` (sessões na nuvem ignoram marketplaces declarados no repositório):
 
 ```json
 {
   "extraKnownMarketplaces": {
-    "parco": { "source": { "source": "github", "repo": "eloi-assis/parco" } }
+    "eloipa-plugins": { "source": { "source": "github", "repo": "eloi-assis/eloipa-plugins" } }
   },
-  "enabledPlugins": { "parco@parco": true }
+  "enabledPlugins": { "parco@eloipa-plugins": true }
 }
 ```
 

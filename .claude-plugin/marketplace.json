@@ -1,8 +1,0 @@
-{
-  "name": "parco",
-  "description": "Marketplace for the parco token-saving plugin.",
-  "owner": { "name": "eloi-assis" },
-  "plugins": [
-    { "name": "parco", "description": "Token-saving rules plus a Bash output trimmer.", "source": "./", "category": "productivity" }
-  ]
-}
