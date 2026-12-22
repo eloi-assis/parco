@@ -43,3 +43,17 @@ test('AGENTS.md matches the skill body', () => {
   const body = fs.readFileSync(path.join(root, 'skills/parco/SKILL.md'), 'utf8').replace(/^---[\s\S]*?\n---\n/, '').trim();
   assert.strictEqual(fs.readFileSync(path.join(root, 'AGENTS.md'), 'utf8').trim(), body);
 });
+
+test('the trim marker matches what the painel mod looks for', () => {
+  // painel/hooks/register.tsx recognises a trimmed output by its last line; a change to the
+  // marker in hooks/trim-output.js must be made there too, or the painel stops noticing cuts.
+  const source = fs.readFileSync(path.join(__dirname, '..', 'painel', 'hooks', 'register.tsx'), 'utf8');
+  const literal = source.match(/^const MARCA = \/(.+)\/([a-z]*)$/m);
+  assert.ok(literal, 'MARCA not found in painel/hooks/register.tsx');
+  const marca = new RegExp(literal[1], literal[2]);
+  const saved = '/tmp/parco/a session/t (1).log';
+  const out = trim(Array.from({ length: 3000 }, (_, i) => `line ${i} of ordinary build output`).join('\n'), saved);
+  assert.ok(out.lossy);
+  const last = out.result.slice(out.result.lastIndexOf('\n') + 1);
+  assert.strictEqual(marca.exec(last)?.[1], saved);
+});
