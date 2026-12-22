@@ -38,10 +38,61 @@ test('no rewrite when it would not save at least 10%', () => {
   assert.strictEqual(trim('a'.repeat(LIMIT * 2), '/tmp/x'), null);
 });
 
-test('AGENTS.md matches the skill body', () => {
-  const root = path.join(__dirname, '..');
-  const body = fs.readFileSync(path.join(root, 'skills/parco/SKILL.md'), 'utf8').replace(/^---[\s\S]*?\n---\n/, '').trim();
-  assert.strictEqual(fs.readFileSync(path.join(root, 'AGENTS.md'), 'utf8').trim(), body);
+test('an output Claude Code already saved is trimmed from its full file', () => {
+  const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'parco-test-'));
+  fs.mkdirSync(path.join(dir, 'tool-results'));
+  const lines = Array.from({ length: 6000 }, (_, i) => `line ${i} of ordinary build output`);
+  lines[4000] = 'src/app.ts(12,3): error TS2304: Cannot find name foo';
+  const file = path.join(dir, 'tool-results', 'b1.txt');
+  fs.writeFileSync(file, lines.join('\n') + '\n');
+  const size = fs.statSync(file).size;
+  const payload = { ...bash(lines.slice(0, 100).join('\n')), tool_use_id: 't-persisted' };
+  payload.tool_response = { ...payload.tool_response, stderr: 'npm WARN deprecated foo', persistedOutputPath: file, persistedOutputSize: size, stdoutHoldsOutputEnd: false };
+  const out = JSON.parse(run(payload)).hookSpecificOutput.updatedToolOutput;
+  assert.ok(out.stdout.includes('error TS2304')); // from past the preview
+  assert.ok(out.stdout.includes('output trimmed from 6001 lines'));
+  assert.ok(out.stdout.includes('npm WARN deprecated foo')); // Claude Code's own note in stderr is kept
+  assert.ok(out.stdout.endsWith(`saved to: ${file} (read it with Grep or a ranged Read if anything seems missing).]`));
+  assert.strictEqual(out.persistedOutputPath, undefined);
+  assert.strictEqual(out.stderr, ''); // moved into stdout, before the marker
+  assert.strictEqual(out.stdoutHoldsOutputEnd, undefined);
+  assert.ok(!fs.existsSync(path.join(require('os').tmpdir(), 'parco', 's1', 't-persisted.log'))); // no copy of its own
+  // A file that is not what Claude Code described is left alone.
+  assert.strictEqual(run({ ...payload, tool_response: { ...payload.tool_response, persistedOutputSize: size + 1 } }), '');
+  const outside = path.join(dir, 'b1.txt');
+  fs.copyFileSync(file, outside);
+  assert.strictEqual(run({ ...payload, tool_response: { ...payload.tool_response, persistedOutputPath: outside } }), '');
+  assert.strictEqual(run({ ...payload, tool_response: { ...payload.tool_response, persistedOutputPath: path.join(dir, 'tool-results', 'gone.txt') } }), '');
+});
+
+test('errors come before warnings, and the marker says when problem lines were left out', () => {
+  const lines = Array.from({ length: 5000 }, (_, i) => `line ${i} of ordinary build output`);
+  for (let i = 1000; i < 1500; i++) lines[i] = `warning W${i}: deprecated call`;
+  lines[4500] = 'error E1: the real failure';
+  const out = trim(lines.join('\n'), '/tmp/x.log');
+  assert.ok(out.result.includes('error E1: the real failure'));
+  assert.match(out.result, /only 60 of the 501 lines that look like problems were kept, errors first/);
+  const source = fs.readFileSync(path.join(__dirname, '..', 'painel', 'hooks', 'register.tsx'), 'utf8');
+  const literal = source.match(/^const MARCA = \/(.+)\/([a-z]*)$/m);
+  assert.strictEqual(new RegExp(literal[1], literal[2]).exec(out.result.slice(out.result.lastIndexOf('\n') + 1))?.[1], '/tmp/x.log');
+});
+
+test('a saved output that would stay over twice the limit keeps Claude Code\'s preview', () => {
+  const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'parco-test-'));
+  fs.mkdirSync(path.join(dir, 'tool-results'));
+  const file = path.join(dir, 'tool-results', 'long.txt');
+  fs.writeFileSync(file, Array.from({ length: 600 }, (_, i) => `${i} ${'x'.repeat(250)}`).join('\n'));
+  const payload = bash('preview');
+  payload.tool_response = { ...payload.tool_response, persistedOutputPath: file, persistedOutputSize: fs.statSync(file).size };
+  assert.strictEqual(run(payload), '');
+  // Without a saved file the only other choice is the whole output, so it is still trimmed.
+  assert.ok(trim(fs.readFileSync(file, 'utf8'), '/tmp/x').lossy);
+});
+
+test('the skill body stays under 3,200 characters', () => {
+  // Every character of it is paid in every session (sentinel/PROMPT.md, step 3).
+  const body = fs.readFileSync(path.join(__dirname, '..', 'skills/parco/SKILL.md'), 'utf8').replace(/^---[\s\S]*?\n---\n/, '').trim();
+  assert.ok(body.length < 3200, `${body.length} characters`);
 });
 
 test('the trim marker matches what the painel mod looks for', () => {

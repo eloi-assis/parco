@@ -67,8 +67,8 @@ propose changes in one pull request. You never merge it.
      verify, said plainly.
    - `SOURCES.md`: new pins, new rows, moved rows, the review date.
    - Rule or hook changes, if any. After editing the skill body, regenerate
-     `AGENTS.md` so that it equals the body, and bump the version in
-     `.claude-plugin/plugin.json`.
+     `AGENTS.md` with `node install.js` from the repository root, and bump the
+     version in `.claude-plugin/plugin.json`.
    - Run `node --test tests/*.test.js`; all tests must pass. Add a test for any
      new hook behaviour.
 
