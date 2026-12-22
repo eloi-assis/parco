@@ -15,6 +15,7 @@ qualquer agente que leia `AGENTS.md`.
 | `skills/parco-audit/SKILL.md` | `/parco-audit`: mede o custo fixo da sua configuração (CLAUDE.md, MCP, skills, hooks) e ordena os consertos. Só carrega quando chamada. |
 | `skills/parco-helper/` | Opcional, só a pedido (`/parco-helper`): manda leitura em massa para um modelo fora do Claude (local via Ollama, ou um CLI externo que você já configurou) e devolve um resumo com citações `arquivo:linha`, que o Claude confere. |
 | `skills/parco-measure/` | `/parco-measure`: lê as transcrições das sessões e compara o mesmo trabalho com algo desligado e ligado (viagens, tokens reenviados, custo registrado, tempo). É como se decide se uma regra, um gancho ou o próprio parco economiza de fato. |
+| `painel/` | Plugin à parte, `parco-painel` (um mod do Claude Code): faixa com o custo da sessão, aviso quando o aparador corta uma saída e lembrete de `/compact`. Veja [Painel](#painel-opcional). |
 | `SOURCES.md` | Registro das fontes: licença, commit revisado, o que foi aproveitado, evidência. |
 | `sentinel/PROMPT.md` | Roteiro da revisão mensal das fontes. Relatórios ficam em `sentinel/reports/`. |
 | `NOTICE` | Créditos e regra para registrar qualquer cópia futura de código de terceiros. |
@@ -52,6 +53,16 @@ Outros agentes: copie `AGENTS.md` para a raiz do projeto.
 Não use junto com Ponytail, Chisle ou caveman: as regras se sobrepõem e você
 paga o texto duas vezes.
 
+## Painel (opcional)
+
+`painel/` é um segundo plugin, `parco-painel`: um mod do Claude Code, ou seja, um módulo de hooks em TypeScript que desenha na interface. Ele mostra o custo da sessão enquanto ela acontece:
+
+- uma faixa acima do prompt com as idas ao modelo (os pedidos dos turnos, dos subagentes e das compactações), os tokens reenviados (a entrada de cada um desses pedidos, cache lido e gravado incluídos), o custo estimado da sessão e o tamanho da conversa. O custo é a mesma estimativa do `/cost`, não a fatura, e inclui pedidos que o engine não mostra a um mod, como os de título e os do classificador do modo automático. "Ocultar" ou `/parco-painel` esconde e mostra a faixa;
+- um aviso quando o aparador corta uma saída do Bash, com as linhas e os caracteres antes e depois e onde está a saída inteira (o arquivo do Claude Code, quando ele mesmo já tinha cortado a saída antes do parco);
+- um lembrete de `/compact` quando a conversa principal passa de 100 mil tokens, repetido a cada 50 mil a mais, contados a partir do último lembrete ou de onde a conversa encolheu.
+
+Instala-se como o parco, pelo `eloipa-plugins`: ligue o `parco-painel` na conta, ou rode `/plugin install parco-painel@eloipa-plugins`. O aviso de corte precisa do parco; o resto funciona sem ele. `PARCO=off` desliga o painel também.
+
 ## Helper externo (opcional)
 
 Nada é enviado sem pedido seu. Defina o comando do helper, que deve ler o
@@ -69,7 +80,7 @@ divulgado. Arquivos com cara de segredo, `.git`, binários e arquivos acima de
 
 ## Desligar
 
-- `PARCO=off`: desliga regras e hook.
+- `PARCO=off`: desliga regras, hook e painel.
 - `PARCO_TRIM=0`: desliga só o corte de saída.
 - `PARCO_TRIM_CHARS=20000`: muda o limite do corte.
 - Na conversa: "parco off".
@@ -78,6 +89,7 @@ divulgado. Arquivos com cara de segredo, `.git`, binários e arquivos acima de
 
 ```
 node --test tests/*.test.js
+claude plugin test painel
 ```
 
 ## O que ainda não foi medido
@@ -87,3 +99,5 @@ aqui, não passou por benchmark próprio. O hook foi testado de ponta a ponta no
 Claude Code 2.1.337. O helper externo foi testado só com um comando
 simulado, não com um modelo real. O Claude Code já limita a saída de Bash a cerca de 30 mil
 caracteres; o hook reduz isso para perto de 4 mil nos comandos ruidosos.
+
+O painel foi testado no Claude Code 2.1.354 com um engine simulado (`painel/tests/`); a faixa e o aviso de corte foram vistos numa sessão na nuvem, com o mod carregado da pasta de desenvolvimento. Um plugin com mod sincronizado pela conta ainda não foi testado.
