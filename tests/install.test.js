@@ -41,7 +41,35 @@ test('a file holding only the block is created and removed whole', () => {
   assert.ok(!fs.existsSync(path.join(dir, 'GEMINI.md')));
 });
 
-test('a broken block or a path outside the project is refused', () => {
+test('markers quoted in text or inside a code fence are not the block', () => {
+  const own = `# Project\n\nparco writes between \`${START}\` and \`${END}\`.\n\n\`\`\`\n${START}\n\`\`\`\n\n## Build\nUse pnpm.\n`;
+  const once = apply(own, false);
+  assert.strictEqual(once, `${own}\n${block()}`);
+  assert.strictEqual(apply(once, false), null);
+  assert.strictEqual(apply(once, true), own);
+});
+
+test('a CRLF file keeps its line endings', () => {
+  const own = '# P\r\n\r\nText.\r\n';
+  const once = apply(own, false);
+  assert.strictEqual(once, `${own}\r\n${block().replace(/\n/g, '\r\n')}`);
+  assert.strictEqual(apply(once, true), own);
+});
+
+test('a broken block, a path outside the project or a symbolic link is refused', () => {
   assert.throws(() => apply(`${START}\nno end\n`, false), /without/);
-  assert.throws(() => install(os.tmpdir(), '--file', '../x.md'));
+  const refused = (...args) => {
+    try { install(...args); } catch (e) { return e.stderr; }
+    assert.fail('not refused');
+  };
+  assert.match(refused(os.tmpdir(), '--file', '../x.md'), /inside the project/);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'parco-install-'));
+  fs.mkdirSync(path.join(dir, 'proj'));
+  fs.writeFileSync(path.join(dir, 'outside'), 'keep me\n');
+  fs.symlinkSync(path.join(dir, 'outside'), path.join(dir, 'proj', 'AGENTS.md'));
+  fs.symlinkSync(dir, path.join(dir, 'proj', 'docs'));
+  assert.match(refused(path.join(dir, 'proj')), /symbolic link/);
+  assert.match(refused(path.join(dir, 'proj'), '--file', 'docs/AGENTS.md'), /symbolic link/);
+  assert.strictEqual(fs.readFileSync(path.join(dir, 'outside'), 'utf8'), 'keep me\n');
+  assert.ok(!fs.existsSync(path.join(dir, 'AGENTS.md')));
 });

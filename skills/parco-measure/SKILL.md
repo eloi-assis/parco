@@ -13,7 +13,7 @@ A saver's own counter says what it cut. The bill is the whole job: roughly the s
 
 ## Protocol
 1. Pick one real job with a result that can be checked (tests pass, the bug is gone). Write the prompt down and note the starting commit.
-2. For each arm (for example `off` and `on`), at least twice: reset the code to the starting commit, start a fresh session with the same model and effort, paste the same prompt, let it finish, check the result, then leave the session. Do not `/clear` in the middle of a run. To turn parco off for an arm, start Claude Code with `PARCO=off`; for the output trimmer alone, `PARCO_TRIM=0`.
+2. For each arm (for example `off` and `on`), at least twice: reset the code to the starting commit, start a fresh session with the same model and effort, paste the same prompt, let it finish, check the result, then leave the session. Do not `/clear` in the middle of a run. To turn parco off for an arm, start Claude Code with `PARCO=off`, and take the parco block out of the project's `CLAUDE.md` or `AGENTS.md` if it has one (`node install.js <project dir> --remove` from the parco folder); for the output trimmer alone, `PARCO_TRIM=0`.
 3. Find the transcripts: `node "${CLAUDE_SKILL_DIR}/measure.js" --list <project dir>`.
 4. Compare: `node "${CLAUDE_SKILL_DIR}/measure.js" off=<run> off=<run> on=<run> on=<run>` (a transcript path or a session id).
 

@@ -63,6 +63,23 @@ test('an output Claude Code already saved is trimmed from its full file', () => 
   assert.strictEqual(run({ ...payload, tool_response: { ...payload.tool_response, persistedOutputPath: path.join(dir, 'tool-results', 'gone.txt') } }), '');
 });
 
+test('errors come before warnings, and the marker says when problem lines were left out', () => {
+  const lines = Array.from({ length: 5000 }, (_, i) => `line ${i} of ordinary build output`);
+  for (let i = 1000; i < 1500; i++) lines[i] = `warning W${i}: deprecated call`;
+  lines[4500] = 'error E1: the real failure';
+  const out = trim(lines.join('\n'), '/tmp/x.log');
+  assert.ok(out.result.includes('error E1: the real failure'));
+  assert.match(out.result, /only 60 of the 501 lines that look like problems were kept, errors first/);
+  const source = fs.readFileSync(path.join(__dirname, '..', 'painel', 'hooks', 'register.tsx'), 'utf8');
+  const literal = source.match(/^const MARCA = \/(.+)\/([a-z]*)$/m);
+  assert.strictEqual(new RegExp(literal[1], literal[2]).exec(out.result.slice(out.result.lastIndexOf('\n') + 1))?.[1], '/tmp/x.log');
+});
+
+test('very long lines are left as Claude Code shows them', () => {
+  const long = Array.from({ length: 300 }, (_, i) => `${i} ${'x'.repeat(500)}`).join('\n');
+  assert.strictEqual(trim(long, '/tmp/x'), null); // trimmed would still be over twice the limit
+});
+
 test('the skill body stays under 3,200 characters', () => {
   // Every character of it is paid in every session (sentinel/PROMPT.md, step 3).
   const body = fs.readFileSync(path.join(__dirname, '..', 'skills/parco/SKILL.md'), 'utf8').replace(/^---[\s\S]*?\n---\n/, '').trim();

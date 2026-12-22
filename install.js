@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // Puts the parco rules into a project's instruction file for agents that read
 // AGENTS.md (Codex, Cursor, Copilot, Antigravity, OpenCode and others), as one
-// block between two markers. Only the block is ever written: the rest of the file
-// stays byte for byte, and running it again only refreshes the block.
+// block between two marker lines. Only the block is ever written: the rest of the
+// file stays byte for byte, and running it again only refreshes the block. --remove
+// takes the block out and leaves one line break at the end of the file.
 //
 //   node install.js [project dir] [--file NAME]... [--remove]
 //
@@ -15,30 +16,72 @@ const END = '<!-- parco:end -->';
 
 // The body of skills/parco/SKILL.md with its headings one level down, under "## Parco".
 function block() {
-  const skill = fs.readFileSync(path.join(__dirname, 'skills', 'parco', 'SKILL.md'), 'utf8');
-  const body = skill.replace(/^---[\s\S]*?\n---\n/, '').trim().replace(/^(#+) /gm, '#$1 ');
+  const skill = fs.readFileSync(path.join(__dirname, 'skills', 'parco', 'SKILL.md'), 'utf8').replace(/\r\n/g, '\n');
+  const body = skill.replace(/^---\n[\s\S]*?\n---\n/, '').trim().replace(/^(#+) /gm, '#$1 ');
   return `${START}\n${body}\n${END}\n`;
 }
 
-// The new text of a file, or null when it is already up to date.
-function apply(old, remove) {
-  const start = old === null ? -1 : old.indexOf(START);
-  const end = start < 0 ? -1 : old.indexOf(END, start);
-  if (start >= 0 && end < 0) throw new Error(`${START} without ${END}: fix the file by hand`);
-  let text;
-  if (start < 0) {
-    if (remove) return null;
-    text = old === null || old.trim() === '' ? block() : `${old.replace(/\n*$/, '')}\n\n${block()}`;
-  } else {
-    let after = old.slice(end + END.length).replace(/^\n/, '');
-    let before = old.slice(0, start);
-    if (remove) {
-      before = before.replace(/\n+$/, after ? '\n\n' : '\n');
-      if (!after && before.trim() === '') before = '';
+// Where the block is: from the start of its first line to the end of its last,
+// line break included. A marker counts only alone on its line and outside code
+// fences, so text that quotes the markers is never taken for the block.
+function locate(text) {
+  let start = -1, fence = null, at = 0;
+  for (const raw of text.split('\n')) {
+    const line = raw.replace(/\r$/, '').trim();
+    const next = Math.min(at + raw.length + 1, text.length);
+    const f = /^(`{3,}|~{3,})/.exec(line);
+    if (f) {
+      if (!fence) fence = f[1];
+      else if (f[1][0] === fence[0] && f[1].length >= fence.length && line === f[1]) fence = null;
+    } else if (!fence && line === START) {
+      if (start >= 0) throw new Error(`two ${START} lines without ${END} between them: fix the file by hand`);
+      start = at;
+    } else if (!fence && line === END && start >= 0) {
+      return { start, end: next };
     }
-    text = before + (remove ? '' : block()) + after;
+    at = next;
+  }
+  if (start >= 0) throw new Error(`${START} without ${END}: fix the file by hand`);
+  return null;
+}
+
+// True when the text holds a whole parco block. Never throws.
+function hasBlock(text) {
+  try { return locate(text) !== null; } catch (e) { return false; }
+}
+
+// The new text of a file (null when nothing changes, '' when the file should go).
+function apply(old, remove) {
+  const eol = old !== null && old.includes('\r\n') ? '\r\n' : '\n';
+  const fresh = block().replace(/\n/g, eol);
+  const at = old === null ? null : locate(old);
+  let text;
+  if (!at) {
+    if (remove) return null;
+    const sep = /\n[ \t]*\r?\n$/.test(old || '') ? '' : (old || '').endsWith('\n') ? eol : eol + eol;
+    text = old === null || old.trim() === '' ? fresh : old + sep + fresh;
+  } else if (!remove) {
+    text = old.slice(0, at.start) + fresh + old.slice(at.end);
+  } else {
+    const before = old.slice(0, at.start), after = old.slice(at.end);
+    text = after ? before + after : before.trim() ? before.replace(/(\r?\n)+$/, '') + eol : '';
   }
   return text === old ? null : text;
+}
+
+// The file to write, refusing anything that would land outside the project:
+// absolute paths, "..", and symbolic links on the way (they could point anywhere).
+function target(dir, name) {
+  if (!name || path.isAbsolute(name) || name.split(/[\\/]/).includes('..')) throw new Error(`--file must be a path inside the project: ${name}`);
+  const root = fs.realpathSync(dir);
+  let p = root;
+  for (const part of name.split(/[\\/]/).filter(Boolean)) {
+    p = path.join(p, part);
+    let st;
+    try { st = fs.lstatSync(p); } catch (e) { if (e.code === 'ENOENT') break; throw e; }
+    if (st.isSymbolicLink()) throw new Error(`${path.join(dir, name)} goes through a symbolic link (${p}); edit the real file by hand`);
+  }
+  return path.join(root, name);
 }
 
 function main(argv) {
@@ -52,8 +95,7 @@ function main(argv) {
   }
   if (!files.length) files.push('AGENTS.md');
   for (const name of files) {
-    if (!name || path.isAbsolute(name) || name.split(/[\\/]/).includes('..')) throw new Error(`--file must be a path inside the project: ${name}`);
-    const file = path.join(dir, name);
+    const file = target(dir, name);
     let old = null;
     try { old = fs.readFileSync(file, 'utf8'); } catch (e) { if (e.code !== 'ENOENT') throw e; }
     const text = apply(old, remove);
@@ -63,7 +105,7 @@ function main(argv) {
     fs.writeFileSync(file, text);
     console.log(`${file}: ${remove ? 'block removed' : old === null ? 'created' : 'block written'}`);
     if (!remove && old === null && path.basename(name) === 'AGENTS.md' && fs.existsSync(path.join(path.dirname(file), 'CLAUDE.md'))) {
-      console.log(`  note: ${path.dirname(file)} has a CLAUDE.md. OpenCode reads AGENTS.md instead of it from now on, and Claude Code by default still reads only CLAUDE.md. If either matters, remove this and use --file CLAUDE.md.`);
+      console.log(`  note: this folder has a CLAUDE.md. OpenCode reads AGENTS.md instead of it from now on, and Claude Code by default still reads only CLAUDE.md. If either matters, undo with --remove and use --file CLAUDE.md.`);
     }
   }
 }
@@ -71,4 +113,4 @@ function main(argv) {
 if (require.main === module) {
   try { main(process.argv.slice(2)); } catch (e) { console.error(`parco install: ${e.message}`); process.exit(1); }
 }
-module.exports = { block, apply, START, END };
+module.exports = { block, locate, hasBlock, apply, START, END };

@@ -13,7 +13,7 @@ Veja [Outros agentes](#outros-agentes).
 | `AGENTS.md` | As mesmas regras como um bloco entre marcadores, o que `install.js` põe nos projetos. Um teste garante que é igual. |
 | `install.js` | Põe o bloco de regras no `AGENTS.md` (ou outro arquivo) de um projeto sem mexer no resto. Veja [Outros agentes](#outros-agentes). |
 | `hooks/activate.js` | Coloca as regras no início de cada sessão e em cada subagente. Não repete na sessão quando o Claude Code já carrega o bloco do `AGENTS.md` ou do `CLAUDE.md`. |
-| `hooks/trim-output.js` | Encurta saída de Bash acima de 12 mil caracteres: mantém início, fim e linhas com cara de erro, e grava em arquivo o que recebeu. Quando o próprio Claude Code já salvou a saída inteira (acima de cerca de 30 mil caracteres), encurta a partir desse arquivo e aponta para ele. Não age em comandos que falham: esses vão para outro evento, que não deixa trocar a saída, e o Claude Code os mostra com o próprio corte. |
+| `hooks/trim-output.js` | Encurta saída de Bash acima de 12 mil caracteres: mantém início, fim e linhas com cara de erro, e grava em arquivo o que recebeu. Quando o próprio Claude Code já salvou a saída inteira (acima de cerca de 30 mil caracteres), encurta a partir desse arquivo e, se descarta linhas, aponta para ele. Nunca devolve mais que o dobro do limite: com linhas muito longas, deixa a saída como o Claude Code a mostra. Não age em comandos que falham: esses vão para outro evento, que não deixa trocar a saída, e o Claude Code os mostra com o próprio corte. |
 | `skills/parco-audit/SKILL.md` | `/parco-audit`: mede o custo fixo da sua configuração (CLAUDE.md, MCP, skills, hooks) e ordena os consertos. Só carrega quando chamada. |
 | `skills/parco-helper/` | Opcional, só a pedido (`/parco-helper`): manda leitura em massa para um modelo fora do Claude (local via Ollama, ou um CLI externo que você já configurou) e devolve um resumo com citações `arquivo:linha`, que o Claude confere. |
 | `skills/parco-measure/` | `/parco-measure`: lê as transcrições das sessões e compara o mesmo trabalho com algo desligado e ligado (viagens, tokens reenviados, custo registrado, tempo). É como se decide se uma regra, um gancho ou o próprio parco economiza de fato. |
@@ -70,8 +70,8 @@ Isso cria o `AGENTS.md` do projeto ou acrescenta o bloco no fim do que já exist
 | Copilot (CLI, nuvem, VS Code, revisão de código) | `AGENTS.md` | Lê também `CLAUDE.md` e `GEMINI.md` e soma tudo: ponha o bloco num só. |
 | Antigravity | `AGENTS.md` | Os subagentes do modo swarm não recebem as regras. |
 | Gemini CLI | `GEMINI.md`: `--file GEMINI.md` | Só lê `AGENTS.md` se ele estiver em `context.fileName`. |
-| OpenCode | `AGENTS.md` | Um `AGENTS.md` novo faz o OpenCode deixar de ler o `CLAUDE.md` da mesma pasta. O instalador avisa; nesse caso use `--file CLAUDE.md`. |
-| Claude Code | o plugin | Com o bloco num `CLAUDE.md` ou num `AGENTS.md` que o Claude Code carrega, o hook não injeta as regras de novo na sessão; nos subagentes injeta sempre. |
+| OpenCode | `AGENTS.md` | Um `AGENTS.md` novo faz o OpenCode deixar de ler o `CLAUDE.md` da mesma pasta. O instalador avisa; nesse caso desfaça com `--remove` e use `--file CLAUDE.md`. |
+| Claude Code | o plugin | Com o bloco num `CLAUDE.md` ou num `AGENTS.md` que o Claude Code carrega, o hook não injeta as regras de novo na sessão; nos subagentes injeta sempre. O hook lê a opção "Project instructions" dos arquivos de configuração; definida por MDM, registro ou configuração gerenciada pelo servidor, ele não a vê. |
 
 Fora do Claude Code não há aparador de saída, `/parco-audit`, `/parco-measure` nem painel: dependem dos hooks e das transcrições do Claude Code. O `parco-helper` funciona em qualquer agente que tenha Node: copie `skills/parco-helper/` para `.agents/skills/` do projeto (Codex, Antigravity, Copilot).
 
@@ -104,7 +104,7 @@ divulgado. Arquivos com cara de segredo, `.git`, binários e arquivos acima de
 
 ## Desligar
 
-- `PARCO=off`: desliga regras, hook e painel (no Claude Code; nos outros agentes, rode `node install.js <pasta> --remove`).
+- `PARCO=off`: no Claude Code, desliga o hook das regras, o aparador e o painel. Um bloco instalado no `CLAUDE.md` ou no `AGENTS.md` do projeto continua valendo, ali e nos outros agentes: tire com `node install.js <pasta> --remove`.
 - `PARCO_TRIM=0`: desliga só o corte de saída.
 - `PARCO_TRIM_CHARS=20000`: muda o limite do corte.
 - Na conversa: "parco off".
@@ -122,6 +122,6 @@ As regras vêm de ideias com evidência nas fontes, mas o conjunto, como está
 aqui, não passou por benchmark próprio. O hook foi testado de ponta a ponta no
 Claude Code 2.1.337, e o caso da saída que o próprio Claude Code já salvou, no 2.1.354. O helper externo foi testado só com um comando
 simulado, não com um modelo real. O Claude Code já limita a saída de Bash a cerca de 30 mil
-caracteres; o hook reduz isso para perto de 4 mil nos comandos ruidosos.
+caracteres; nos comandos ruidosos de linhas curtas o hook reduz isso para perto de 4 mil.
 
 O painel foi testado no Claude Code 2.1.354 com um engine simulado (`painel/tests/`); a faixa e o aviso de corte foram vistos numa sessão na nuvem, com o mod carregado da pasta de desenvolvimento. Um plugin com mod sincronizado pela conta ainda não foi testado.

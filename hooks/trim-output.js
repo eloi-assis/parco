@@ -19,7 +19,9 @@ const LIMIT = parseInt(process.env.PARCO_TRIM_CHARS, 10) || 12000;
 const HEAD = 30, TAIL = 80, MAX_SALVAGE = 60, CONTEXT = 2;
 const MAX_PERSISTED = 64 * 1024 * 1024; // larger saved outputs are left as Claude Code shows them
 const ANSI = /\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g;
-const PROBLEM = /error|fail|fatal|panic|exception|traceback|denied|not found|cannot|warn|assert|undefined|✗|✖/i;
+// Lines that look like problems. Strong ones are kept first; weak ones fill what is left.
+const STRONG = /error|fail|fatal|panic|exception|traceback|denied|assert|✗|✖/i;
+const WEAK = /not found|cannot|warn|undefined/i;
 
 // Lossless: drop colour codes, fold runs of identical lines.
 function scrub(text) {
@@ -39,11 +41,14 @@ function scrub(text) {
 function elide(text, savedTo) {
   const lines = text.split('\n');
   if (lines.length <= HEAD + TAIL) return null; // few very long lines: leave as is
+  const strong = [], weak = [];
+  for (let i = HEAD; i < lines.length - TAIL; i++) {
+    if (STRONG.test(lines[i])) strong.push(i);
+    else if (WEAK.test(lines[i])) weak.push(i);
+  }
+  const problems = strong.length + weak.length;
   const keep = new Set();
-  let salvaged = 0;
-  for (let i = HEAD; i < lines.length - TAIL && salvaged < MAX_SALVAGE; i++) {
-    if (!PROBLEM.test(lines[i])) continue;
-    salvaged++;
+  for (const i of [...strong, ...weak].slice(0, MAX_SALVAGE)) {
     for (let j = Math.max(HEAD, i - CONTEXT); j <= Math.min(lines.length - TAIL - 1, i + CONTEXT); j++) keep.add(j);
   }
   const middle = [];
@@ -57,13 +62,18 @@ function elide(text, savedTo) {
   if (rest > 0) middle.push(`[... ${rest} lines omitted ...]`);
   return [
     ...lines.slice(0, HEAD), ...middle, ...lines.slice(-TAIL),
-    `[parco: output trimmed from ${lines.length} lines; lines that look like problems were kept. Output as received saved to: ${savedTo} (read it with Grep or a ranged Read if anything seems missing).]`,
+    `[parco: output trimmed from ${lines.length} lines; ${problems > MAX_SALVAGE
+      ? `only ${MAX_SALVAGE} of the ${problems} lines that look like problems were kept, errors first`
+      : 'lines that look like problems were kept'}. Output as received saved to: ${savedTo} (read it with Grep or a ranged Read if anything seems missing).]`,
   ].join('\n');
 }
 
+// Null when trimming would not save at least 10%, or would still leave more than
+// twice LIMIT (very long lines): then the output is left as Claude Code shows it.
 function trim(text, savedTo) {
   const scrubbed = scrub(text);
   const result = scrubbed.length > LIMIT ? (elide(scrubbed, savedTo) || scrubbed) : scrubbed;
+  if (result.length > 2 * LIMIT) return null;
   return result.length < text.length * 0.9 ? { result, lossy: result !== scrubbed } : null;
 }
 
