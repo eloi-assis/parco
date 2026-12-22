@@ -42,10 +42,13 @@ test('when Claude Code would not read that AGENTS.md, the rules are injected', (
   assert.strictEqual(run(project({ '.claude/CLAUDE.md': '# P\n@../AGENTS.md\n', 'AGENTS.md': block() })), '');
   // An import shown in a code fence is not followed.
   assert.ok(injected(run(project({ 'CLAUDE.md': '# P\n```\n@AGENTS.md\n```\n', 'AGENTS.md': block() }))));
+  assert.ok(injected(run(project({ 'CLAUDE.md': '# P\n```\n@AGENTS.md\n````\n', 'AGENTS.md': block() }))));
+  assert.ok(injected(run(project({ 'CLAUDE.md': '# P\n```\n@AGENTS.md\n', 'AGENTS.md': block() }))));
 });
 
 test('a file that only mentions the markers does not count as the block', () => {
   assert.ok(injected(run(project({ 'CLAUDE.md': '# P\nparco writes between `<!-- parco:start -->` and `<!-- parco:end -->`.\n' }))));
+  assert.ok(injected(run(project({ 'CLAUDE.md': '# P\n\n    <!-- parco:start -->\n    rules\n    <!-- parco:end -->\n' }))));
 });
 
 test('the user CLAUDE.md is not a project CLAUDE.md', () => {

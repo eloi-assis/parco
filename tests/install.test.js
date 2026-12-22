@@ -49,6 +49,20 @@ test('markers quoted in text or inside a code fence are not the block', () => {
   assert.strictEqual(apply(once, true), own);
 });
 
+test('fences are read as CommonMark reads them', () => {
+  // A backtick line with a backtick after the run opens no fence; install stays idempotent.
+  const span = '# Notes\n\n```sh``` blocks need a language.\n';
+  assert.strictEqual(apply(apply(span, false), false), null);
+  assert.strictEqual(apply(apply(span, false), true), span);
+  // A longer run closes a fence; an indented example of the markers is not the block.
+  const shown = `# P\n\n\`\`\`\n${START}\n\`\`\`\`\n\n    ${START}\n    rules\n    ${END}\n`;
+  assert.strictEqual(apply(shown, true), null);
+  assert.strictEqual(apply(apply(shown, false), false), null);
+  assert.strictEqual(apply(apply(shown, false), true), shown);
+  // A file that ends inside an open fence is refused instead of hiding the block in it.
+  assert.throws(() => apply('# P\n```\nunclosed\n', false), /open code fence/);
+});
+
 test('a CRLF file keeps its line endings', () => {
   const own = '# P\r\n\r\nText.\r\n';
   const once = apply(own, false);
@@ -63,6 +77,8 @@ test('a broken block, a path outside the project or a symbolic link is refused',
     assert.fail('not refused');
   };
   assert.match(refused(os.tmpdir(), '--file', '../x.md'), /inside the project/);
+  assert.match(refused(path.join(os.tmpdir(), 'parco-no-such-folder')), /no such project folder/);
+  if (path.sep === '/') assert.match(refused(os.tmpdir(), '--file', 'docs\\AGENTS.md'), /with \/ between folders/);
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'parco-install-'));
   fs.mkdirSync(path.join(dir, 'proj'));
   fs.writeFileSync(path.join(dir, 'outside'), 'keep me\n');

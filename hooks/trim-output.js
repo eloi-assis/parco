@@ -68,12 +68,9 @@ function elide(text, savedTo) {
   ].join('\n');
 }
 
-// Null when trimming would not save at least 10%, or would still leave more than
-// twice LIMIT (very long lines): then the output is left as Claude Code shows it.
 function trim(text, savedTo) {
   const scrubbed = scrub(text);
   const result = scrubbed.length > LIMIT ? (elide(scrubbed, savedTo) || scrubbed) : scrubbed;
-  if (result.length > 2 * LIMIT) return null;
   return result.length < text.length * 0.9 ? { result, lossy: result !== scrubbed } : null;
 }
 
@@ -106,10 +103,12 @@ function main() {
         const full = persisted(r);
         if (full === null) return;
         const t = trim(full, r.persistedOutputPath);
-        if (!t) return;
-        // stderr is kept as received; the fields that made Claude Code show a preview go.
+        // Very long lines can leave more than Claude Code's preview would: keep the preview.
+        if (!t || t.result.length > 2 * LIMIT) return;
+        // The saved file holds stdout and stderr together (checked on Claude Code 2.1.354).
+        // The fields that made Claude Code show a preview go.
         const { persistedOutputPath, persistedOutputSize, stdoutHoldsOutputEnd, ...rest } = r;
-        reply({ ...rest, stdout: t.result });
+        reply({ ...rest, stdout: t.result, stderr: '' });
         return;
       }
       const text = r.stderr ? `${r.stdout}\n${r.stderr}` : r.stdout;

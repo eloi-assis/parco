@@ -21,28 +21,45 @@ function block() {
   return `${START}\n${body}\n${END}\n`;
 }
 
-// Where the block is: from the start of its first line to the end of its last,
-// line break included. A marker counts only alone on its line and outside code
-// fences, so text that quotes the markers is never taken for the block.
-function locate(text) {
-  let start = -1, fence = null, at = 0;
+// Calls fn(line, at, next) for each line outside fenced code blocks, as CommonMark
+// reads them: an opening fence is up to 3 spaces, then 3 or more backticks (with no
+// backtick after them) or tildes; it closes on the same character, at least as many,
+// alone on the line; an unclosed fence runs to the end. Returns true when the text
+// ends inside a fence. at and next are the offsets of the line and of the next one.
+function scan(text, fn) {
+  let fence = null, at = 0;
   for (const raw of text.split('\n')) {
-    const line = raw.replace(/\r$/, '').trim();
+    const line = raw.replace(/\r$/, '');
     const next = Math.min(at + raw.length + 1, text.length);
-    const f = /^(`{3,}|~{3,})/.exec(line);
-    if (f) {
-      if (!fence) fence = f[1];
-      else if (f[1][0] === fence[0] && f[1].length >= fence.length && line === f[1]) fence = null;
-    } else if (!fence && line === START) {
-      if (start >= 0) throw new Error(`two ${START} lines without ${END} between them: fix the file by hand`);
-      start = at;
-    } else if (!fence && line === END && start >= 0) {
-      return { start, end: next };
+    if (fence) {
+      const close = /^ {0,3}(`{3,}|~{3,})[ \t]*$/.exec(line);
+      if (close && close[1][0] === fence[0] && close[1].length >= fence.length) fence = null;
+    } else {
+      const open = /^ {0,3}(`{3,})[^`]*$/.exec(line) || /^ {0,3}(~{3,}).*$/.exec(line);
+      if (open) fence = open[1];
+      else if (fn(line, at, next) === false) return false;
     }
     at = next;
   }
-  if (start >= 0) throw new Error(`${START} without ${END}: fix the file by hand`);
-  return null;
+  return fence !== null;
+}
+
+// Where the block is: from the start of its first line to the end of its last,
+// line break included. A marker counts only alone on its line, at the margin and
+// outside code fences, so text that quotes or shows the markers is not the block.
+function locate(text) {
+  let start = -1, found = null;
+  scan(text, (line, at, next) => {
+    if (line === START) {
+      if (start >= 0) throw new Error(`two ${START} lines without ${END} between them: fix the file by hand`);
+      start = at;
+    } else if (line === END && start >= 0) {
+      found = { start, end: next };
+      return false;
+    }
+  });
+  if (!found && start >= 0) throw new Error(`${START} without ${END}: fix the file by hand`);
+  return found;
 }
 
 // True when the text holds a whole parco block. Never throws.
@@ -58,6 +75,7 @@ function apply(old, remove) {
   let text;
   if (!at) {
     if (remove) return null;
+    if (old !== null && scan(old, () => {})) throw new Error('the file ends inside an open code fence, so the block would land in it: close the fence by hand');
     const sep = /\n[ \t]*\r?\n$/.test(old || '') ? '' : (old || '').endsWith('\n') ? eol : eol + eol;
     text = old === null || old.trim() === '' ? fresh : old + sep + fresh;
   } else if (!remove) {
@@ -72,7 +90,10 @@ function apply(old, remove) {
 // The file to write, refusing anything that would land outside the project:
 // absolute paths, "..", and symbolic links on the way (they could point anywhere).
 function target(dir, name) {
-  if (!name || path.isAbsolute(name) || name.split(/[\\/]/).includes('..')) throw new Error(`--file must be a path inside the project: ${name}`);
+  if (!name || path.isAbsolute(name) || name.split(/[\\/]/).includes('..') || (path.sep === '/' && name.includes('\\'))) {
+    throw new Error(`--file must be a relative path inside the project, with / between folders: ${name}`);
+  }
+  if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) throw new Error(`no such project folder: ${dir}`);
   const root = fs.realpathSync(dir);
   let p = root;
   for (const part of name.split(/[\\/]/).filter(Boolean)) {
@@ -113,4 +134,4 @@ function main(argv) {
 if (require.main === module) {
   try { main(process.argv.slice(2)); } catch (e) { console.error(`parco install: ${e.message}`); process.exit(1); }
 }
-module.exports = { block, locate, hasBlock, apply, START, END };
+module.exports = { block, scan, locate, hasBlock, apply, START, END };

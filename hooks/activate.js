@@ -8,12 +8,17 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const { hasBlock } = require('../install.js');
-// A line that imports AGENTS.md, outside code fences (Claude Code does not follow
-// imports there). Imports resolve from the importing file's folder.
-const IMPORT_HERE = /^@(\.\/)?AGENTS\.md\s*$/m;
-const IMPORT_UP = /^@\.\.\/AGENTS\.md\s*$/m;
-const unfenced = text => text.replace(/^[ \t]*(`{3,}|~{3,})[^\n]*\n[\s\S]*?^[ \t]*\1[ \t]*$/gm, '');
+const { hasBlock, scan } = require('../install.js');
+// Whether a CLAUDE.md imports AGENTS.md on a line of its own, outside code fences
+// (Claude Code does not follow imports there). Imports resolve from the importing
+// file's folder, so .claude/CLAUDE.md needs @../AGENTS.md.
+const imports = (text, re) => {
+  let hit = false;
+  scan(text, line => { if (re.test(line)) { hit = true; return false; } });
+  return hit;
+};
+const IMPORT_HERE = /^@(\.\/)?AGENTS\.md\s*$/;
+const IMPORT_UP = /^@\.\.\/AGENTS\.md\s*$/;
 
 function read(file) {
   try { return fs.readFileSync(file, 'utf8'); } catch (e) { return null; }
@@ -69,8 +74,8 @@ function blockLoaded(cwd) {
     if (agents === null || !hasBlock(agents)) return false;
     const c = found[i];
     return agentsRead
-      || [c.root, c.local].some(s => s !== null && IMPORT_HERE.test(unfenced(s)))
-      || (c.dot !== null && IMPORT_UP.test(unfenced(c.dot)));
+      || [c.root, c.local].some(s => s !== null && imports(s, IMPORT_HERE))
+      || (c.dot !== null && imports(c.dot, IMPORT_UP));
   });
 }
 

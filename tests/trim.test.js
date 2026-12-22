@@ -47,12 +47,13 @@ test('an output Claude Code already saved is trimmed from its full file', () => 
   fs.writeFileSync(file, lines.join('\n') + '\n');
   const size = fs.statSync(file).size;
   const payload = { ...bash(lines.slice(0, 100).join('\n')), tool_use_id: 't-persisted' };
-  payload.tool_response = { ...payload.tool_response, persistedOutputPath: file, persistedOutputSize: size, stdoutHoldsOutputEnd: false };
+  payload.tool_response = { ...payload.tool_response, stderr: 'npm WARN deprecated foo', persistedOutputPath: file, persistedOutputSize: size, stdoutHoldsOutputEnd: false };
   const out = JSON.parse(run(payload)).hookSpecificOutput.updatedToolOutput;
   assert.ok(out.stdout.includes('error TS2304')); // from past the preview
   assert.ok(out.stdout.includes('output trimmed from 6000 lines'));
   assert.ok(out.stdout.endsWith(`saved to: ${file} (read it with Grep or a ranged Read if anything seems missing).]`));
   assert.strictEqual(out.persistedOutputPath, undefined);
+  assert.strictEqual(out.stderr, ''); // the saved file already holds stderr
   assert.strictEqual(out.stdoutHoldsOutputEnd, undefined);
   assert.ok(!fs.existsSync(path.join(require('os').tmpdir(), 'parco', 's1', 't-persisted.log'))); // no copy of its own
   // A file that is not what Claude Code described is left alone.
@@ -75,9 +76,16 @@ test('errors come before warnings, and the marker says when problem lines were l
   assert.strictEqual(new RegExp(literal[1], literal[2]).exec(out.result.slice(out.result.lastIndexOf('\n') + 1))?.[1], '/tmp/x.log');
 });
 
-test('very long lines are left as Claude Code shows them', () => {
-  const long = Array.from({ length: 300 }, (_, i) => `${i} ${'x'.repeat(500)}`).join('\n');
-  assert.strictEqual(trim(long, '/tmp/x'), null); // trimmed would still be over twice the limit
+test('a saved output that would stay over twice the limit keeps Claude Code\'s preview', () => {
+  const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'parco-test-'));
+  fs.mkdirSync(path.join(dir, 'tool-results'));
+  const file = path.join(dir, 'tool-results', 'long.txt');
+  fs.writeFileSync(file, Array.from({ length: 600 }, (_, i) => `${i} ${'x'.repeat(250)}`).join('\n'));
+  const payload = bash('preview');
+  payload.tool_response = { ...payload.tool_response, persistedOutputPath: file, persistedOutputSize: fs.statSync(file).size };
+  assert.strictEqual(run(payload), '');
+  // Without a saved file the only other choice is the whole output, so it is still trimmed.
+  assert.ok(trim(fs.readFileSync(file, 'utf8'), '/tmp/x').lossy);
 });
 
 test('the skill body stays under 3,200 characters', () => {
