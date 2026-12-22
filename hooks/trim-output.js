@@ -102,11 +102,12 @@ function main() {
         // stdout is only a preview: never trim it, or the marker would point at a partial copy.
         const full = persisted(r);
         if (full === null) return;
-        const t = trim(full, r.persistedOutputPath);
+        // stderr holds only Claude Code's own notes (such as a cwd reset) that the file lacks.
+        const t = trim(r.stderr ? `${full}\n${r.stderr}` : full, r.persistedOutputPath);
         // Very long lines can leave more than Claude Code's preview would: keep the preview.
         if (!t || t.result.length > 2 * LIMIT) return;
-        // The saved file holds stdout and stderr together (checked on Claude Code 2.1.354).
-        // The fields that made Claude Code show a preview go.
+        // The command's stderr is in the saved file with its stdout (checked on Claude Code
+        // 2.1.354). The fields that made Claude Code show a preview go.
         const { persistedOutputPath, persistedOutputSize, stdoutHoldsOutputEnd, ...rest } = r;
         reply({ ...rest, stdout: t.result, stderr: '' });
         return;

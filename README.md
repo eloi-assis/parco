@@ -71,7 +71,7 @@ Isso cria o `AGENTS.md` do projeto ou acrescenta o bloco no fim do que já exist
 | Antigravity | `AGENTS.md` | Os subagentes do modo swarm não recebem as regras. |
 | Gemini CLI | `GEMINI.md`: `--file GEMINI.md` | Só lê `AGENTS.md` se ele estiver em `context.fileName`. |
 | OpenCode | `AGENTS.md` | Um `AGENTS.md` novo faz o OpenCode deixar de ler o `CLAUDE.md` da mesma pasta. O instalador avisa; nesse caso desfaça com `--remove` e use `--file CLAUDE.md`. |
-| Claude Code | o plugin | Com o bloco num `CLAUDE.md` ou num `AGENTS.md` que o Claude Code carrega, o hook não injeta as regras de novo na sessão; nos subagentes injeta sempre. O hook lê a opção "Project instructions" dos arquivos de configuração; definida por MDM, registro ou configuração gerenciada pelo servidor, ele não a vê. |
+| Claude Code | o plugin | Com o bloco num `CLAUDE.md`, ou num `AGENTS.md` que o Claude Code carrega (o projeto não tem `CLAUDE.md`, ou o `CLAUDE.md` da pasta só contém `@AGENTS.md`), o hook não injeta as regras de novo na sessão; nos subagentes injeta sempre. O hook lê a opção "Project instructions" dos arquivos de configuração; definida por MDM, registro ou configuração gerenciada pelo servidor, ele não a vê. |
 
 Fora do Claude Code não há aparador de saída, `/parco-audit`, `/parco-measure` nem painel: dependem dos hooks e das transcrições do Claude Code. O `parco-helper` funciona em qualquer agente que tenha Node: copie `skills/parco-helper/` para `.agents/skills/` do projeto (Codex, Antigravity, Copilot).
 

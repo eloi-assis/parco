@@ -26,7 +26,7 @@ test('install touches only the block, and twice is the same as once', () => {
   assert.match(install(dir), /up to date/);
   assert.strictEqual(fs.readFileSync(path.join(dir, 'AGENTS.md'), 'utf8'), once);
   // An older block is replaced in place; text after it stays.
-  fs.writeFileSync(path.join(dir, 'AGENTS.md'), `${own}\n${START}\nold rules\n${END}\nMore project text.\n`);
+  fs.writeFileSync(path.join(dir, 'AGENTS.md'), `${own}\n${START}\n## Parco\nold rules\n${END}\nMore project text.\n`);
   install(dir);
   assert.strictEqual(fs.readFileSync(path.join(dir, 'AGENTS.md'), 'utf8'), `${own}\n${block()}More project text.\n`);
   install(dir, '--remove');
@@ -41,26 +41,29 @@ test('a file holding only the block is created and removed whole', () => {
   assert.ok(!fs.existsSync(path.join(dir, 'GEMINI.md')));
 });
 
-test('markers quoted in text or inside a code fence are not the block', () => {
-  const own = `# Project\n\nparco writes between \`${START}\` and \`${END}\`.\n\n\`\`\`\n${START}\n\`\`\`\n\n## Build\nUse pnpm.\n`;
+test('markers that are not the block are left alone or refused, never taken for it', () => {
+  // Quoted inline or indented: not at the margin, so not markers.
+  const own = `# Project\n\nparco writes between \`${START}\` and \`${END}\`.\n\n    ${START}\n    rules\n    ${END}\n\n## Build\nUse pnpm.\n`;
   const once = apply(own, false);
   assert.strictEqual(once, `${own}\n${block()}`);
   assert.strictEqual(apply(once, false), null);
   assert.strictEqual(apply(once, true), own);
+  // At the margin but not a parco block (a fenced example): refused, nothing written.
+  assert.throws(() => apply(`# P\n\n\`\`\`\n${START}\n\`\`\`\n`, false), /not followed by "## Parco"/);
+  assert.throws(() => apply(`# P\n${END}\n`, false), /without/);
+  // Markdown that looks like an open fence is no reason to refuse.
+  const fence = '# Notes\n\n```sh``` blocks need a language.\n\n```\nunclosed\n';
+  assert.strictEqual(apply(apply(fence, false), false), null);
+  assert.strictEqual(apply(apply(fence, false), true), fence);
 });
 
-test('fences are read as CommonMark reads them', () => {
-  // A backtick line with a backtick after the run opens no fence; install stays idempotent.
-  const span = '# Notes\n\n```sh``` blocks need a language.\n';
-  assert.strictEqual(apply(apply(span, false), false), null);
-  assert.strictEqual(apply(apply(span, false), true), span);
-  // A longer run closes a fence; an indented example of the markers is not the block.
-  const shown = `# P\n\n\`\`\`\n${START}\n\`\`\`\`\n\n    ${START}\n    rules\n    ${END}\n`;
-  assert.strictEqual(apply(shown, true), null);
-  assert.strictEqual(apply(apply(shown, false), false), null);
-  assert.strictEqual(apply(apply(shown, false), true), shown);
-  // A file that ends inside an open fence is refused instead of hiding the block in it.
-  assert.throws(() => apply('# P\n```\nunclosed\n', false), /open code fence/);
+test('a byte order mark does not hide the block', () => {
+  const own = '\uFEFF# P\n';
+  const once = apply(own, false);
+  assert.strictEqual(apply(once, false), null);
+  assert.strictEqual(apply(once, true), own);
+  assert.strictEqual(apply(`\uFEFF${block()}`, false), null);
+  assert.strictEqual(apply(`\uFEFF${block()}`, true), '');
 });
 
 test('a CRLF file keeps its line endings', () => {
@@ -71,7 +74,7 @@ test('a CRLF file keeps its line endings', () => {
 });
 
 test('a broken block, a path outside the project or a symbolic link is refused', () => {
-  assert.throws(() => apply(`${START}\nno end\n`, false), /without/);
+  assert.throws(() => apply(`${START}\n## Parco\nno end\n`, false), /without/);
   const refused = (...args) => {
     try { install(...args); } catch (e) { return e.stderr; }
     assert.fail('not refused');

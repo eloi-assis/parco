@@ -50,10 +50,11 @@ test('an output Claude Code already saved is trimmed from its full file', () => 
   payload.tool_response = { ...payload.tool_response, stderr: 'npm WARN deprecated foo', persistedOutputPath: file, persistedOutputSize: size, stdoutHoldsOutputEnd: false };
   const out = JSON.parse(run(payload)).hookSpecificOutput.updatedToolOutput;
   assert.ok(out.stdout.includes('error TS2304')); // from past the preview
-  assert.ok(out.stdout.includes('output trimmed from 6000 lines'));
+  assert.ok(out.stdout.includes('output trimmed from 6001 lines'));
+  assert.ok(out.stdout.includes('npm WARN deprecated foo')); // Claude Code's own note in stderr is kept
   assert.ok(out.stdout.endsWith(`saved to: ${file} (read it with Grep or a ranged Read if anything seems missing).]`));
   assert.strictEqual(out.persistedOutputPath, undefined);
-  assert.strictEqual(out.stderr, ''); // the saved file already holds stderr
+  assert.strictEqual(out.stderr, ''); // moved into stdout, before the marker
   assert.strictEqual(out.stdoutHoldsOutputEnd, undefined);
   assert.ok(!fs.existsSync(path.join(require('os').tmpdir(), 'parco', 's1', 't-persisted.log'))); // no copy of its own
   // A file that is not what Claude Code described is left alone.

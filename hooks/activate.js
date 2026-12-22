@@ -8,17 +8,15 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const { hasBlock, scan } = require('../install.js');
-// Whether a CLAUDE.md imports AGENTS.md on a line of its own, outside code fences
-// (Claude Code does not follow imports there). Imports resolve from the importing
-// file's folder, so .claude/CLAUDE.md needs @../AGENTS.md.
-const imports = (text, re) => {
-  let hit = false;
-  scan(text, line => { if (re.test(line)) { hit = true; return false; } });
-  return hit;
+const { hasBlock } = require('../install.js');
+// The usual shim: a CLAUDE.md holding nothing but the import of the AGENTS.md beside
+// it (headings aside). The hook does not try to read Markdown beyond that: imports in
+// code, HTML or lists, or from outside the working folder, are not always followed,
+// so any other CLAUDE.md counts as not importing, and the rules are injected.
+const shim = text => {
+  const lines = text.replace(/^\uFEFF/, '').split('\n').map(l => l.trim()).filter(l => l && !/^#+ /.test(l));
+  return lines.length === 1 && /^@(\.\/)?AGENTS\.md$/.test(lines[0]);
 };
-const IMPORT_HERE = /^@(\.\/)?AGENTS\.md\s*$/;
-const IMPORT_UP = /^@\.\.\/AGENTS\.md\s*$/;
 
 function read(file) {
   try { return fs.readFileSync(file, 'utf8'); } catch (e) { return null; }
@@ -59,7 +57,9 @@ function blockLoaded(cwd) {
     dirs.push(dir);
     if (path.dirname(dir) === dir) break;
   }
-  // The project's CLAUDE.md files, from the working folder up; ~/.claude is the user's, not the project's.
+  // The project's CLAUDE.md files, from the working folder up; ~/.claude is the user's,
+  // not the project's. One anywhere above stops Claude Code reading any AGENTS.md, and
+  // an AGENTS.md above the working folder is read (both checked on Claude Code 2.1.354).
   const claude = d => ({
     root: read(path.join(d, 'CLAUDE.md')),
     dot: path.join(d, '.claude') === home ? null : read(path.join(d, '.claude', 'CLAUDE.md')),
@@ -72,10 +72,7 @@ function blockLoaded(cwd) {
   return dirs.some((d, i) => {
     const agents = read(path.join(d, 'AGENTS.md'));
     if (agents === null || !hasBlock(agents)) return false;
-    const c = found[i];
-    return agentsRead
-      || [c.root, c.local].some(s => s !== null && imports(s, IMPORT_HERE))
-      || (c.dot !== null && imports(c.dot, IMPORT_UP));
+    return agentsRead || (i === 0 && found[0].root !== null && shim(found[0].root));
   });
 }
 
