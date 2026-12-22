@@ -30,9 +30,11 @@ Never pass a flag that lets the helper act without approval or use tools (auto-a
 
 ## Run
 ```
-node "${CLAUDE_PLUGIN_ROOT}/skills/parco-helper/ask.js" --dry-run --question "<question>" <files>
-node "${CLAUDE_PLUGIN_ROOT}/skills/parco-helper/ask.js" --cmd "<helper command>" --question "<question>" <files>
+node "${CLAUDE_SKILL_DIR}/ask.js" --dry-run --question "<question>" <files>
+node "${CLAUDE_SKILL_DIR}/ask.js" --cmd "<helper command>" --question "<question>" <files>
 ```
+`${CLAUDE_SKILL_DIR}` is the folder that holds this SKILL.md; agents that do not fill it in need that path written out.
+
 The script refuses files that look like secrets, anything in `.git`, binaries and files over 1 MB; numbers every line; tells the helper to cite `path:line` or answer `NOT FOUND`; saves the full answer to a file; and prints a digest with a warning when citations do not match the files sent.
 
 Ask one narrow question per call. Send the smallest set of files that can answer it.

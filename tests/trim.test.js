@@ -38,10 +38,35 @@ test('no rewrite when it would not save at least 10%', () => {
   assert.strictEqual(trim('a'.repeat(LIMIT * 2), '/tmp/x'), null);
 });
 
-test('AGENTS.md matches the skill body', () => {
-  const root = path.join(__dirname, '..');
-  const body = fs.readFileSync(path.join(root, 'skills/parco/SKILL.md'), 'utf8').replace(/^---[\s\S]*?\n---\n/, '').trim();
-  assert.strictEqual(fs.readFileSync(path.join(root, 'AGENTS.md'), 'utf8').trim(), body);
+test('an output Claude Code already saved is trimmed from its full file', () => {
+  const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'parco-test-'));
+  fs.mkdirSync(path.join(dir, 'tool-results'));
+  const lines = Array.from({ length: 6000 }, (_, i) => `line ${i} of ordinary build output`);
+  lines[4000] = 'src/app.ts(12,3): error TS2304: Cannot find name foo';
+  const file = path.join(dir, 'tool-results', 'b1.txt');
+  fs.writeFileSync(file, lines.join('\n') + '\n');
+  const size = fs.statSync(file).size;
+  const payload = { ...bash(lines.slice(0, 100).join('\n')), tool_use_id: 't-persisted' };
+  payload.tool_response = { ...payload.tool_response, persistedOutputPath: file, persistedOutputSize: size, stdoutHoldsOutputEnd: false };
+  const out = JSON.parse(run(payload)).hookSpecificOutput.updatedToolOutput;
+  assert.ok(out.stdout.includes('error TS2304')); // from past the preview
+  assert.ok(out.stdout.includes('output trimmed from 6000 lines'));
+  assert.ok(out.stdout.endsWith(`saved to: ${file} (read it with Grep or a ranged Read if anything seems missing).]`));
+  assert.strictEqual(out.persistedOutputPath, undefined);
+  assert.strictEqual(out.stdoutHoldsOutputEnd, undefined);
+  assert.ok(!fs.existsSync(path.join(require('os').tmpdir(), 'parco', 's1', 't-persisted.log'))); // no copy of its own
+  // A file that is not what Claude Code described is left alone.
+  assert.strictEqual(run({ ...payload, tool_response: { ...payload.tool_response, persistedOutputSize: size + 1 } }), '');
+  const outside = path.join(dir, 'b1.txt');
+  fs.copyFileSync(file, outside);
+  assert.strictEqual(run({ ...payload, tool_response: { ...payload.tool_response, persistedOutputPath: outside } }), '');
+  assert.strictEqual(run({ ...payload, tool_response: { ...payload.tool_response, persistedOutputPath: path.join(dir, 'tool-results', 'gone.txt') } }), '');
+});
+
+test('the skill body stays under 3,200 characters', () => {
+  // Every character of it is paid in every session (sentinel/PROMPT.md, step 3).
+  const body = fs.readFileSync(path.join(__dirname, '..', 'skills/parco/SKILL.md'), 'utf8').replace(/^---[\s\S]*?\n---\n/, '').trim();
+  assert.ok(body.length < 3200, `${body.length} characters`);
 });
 
 test('the trim marker matches what the painel mod looks for', () => {

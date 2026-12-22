@@ -4,6 +4,12 @@
 // whose path is printed, so nothing is lost. Bash only: Read/Edit/Write output
 // must stay exact, because edits match against it.
 //
+// Claude Code itself saves outputs above about 30,000 characters to a file in its
+// tool-results folder and hands the hook only a preview. Then the hook trims that
+// full file instead, points its marker at it and saves no copy of its own.
+// Commands that fail never reach this hook: they go to PostToolUseFailure, which
+// cannot replace the output.
+//
 // Env: PARCO=off or PARCO_TRIM=0 disables; PARCO_TRIM_CHARS sets the threshold.
 const fs = require('fs');
 const os = require('os');
@@ -11,6 +17,7 @@ const path = require('path');
 
 const LIMIT = parseInt(process.env.PARCO_TRIM_CHARS, 10) || 12000;
 const HEAD = 30, TAIL = 80, MAX_SALVAGE = 60, CONTEXT = 2;
+const MAX_PERSISTED = 64 * 1024 * 1024; // larger saved outputs are left as Claude Code shows them
 const ANSI = /\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g;
 const PROBLEM = /error|fail|fatal|panic|exception|traceback|denied|not found|cannot|warn|assert|undefined|✗|✖/i;
 
@@ -60,6 +67,20 @@ function trim(text, savedTo) {
   return result.length < text.length * 0.9 ? { result, lossy: result !== scrubbed } : null;
 }
 
+// The full output Claude Code saved, or null when it cannot be read safely.
+function persisted(r) {
+  const file = r.persistedOutputPath;
+  if (!path.isAbsolute(file) || !file.split(path.sep).includes('tool-results')) return null;
+  const st = fs.statSync(file);
+  if (!st.isFile() || st.size > MAX_PERSISTED) return null;
+  if (typeof r.persistedOutputSize === 'number' && r.persistedOutputSize !== st.size) return null;
+  return fs.readFileSync(file, 'utf8').replace(/\n$/, ''); // stdout as shown has no final newline
+}
+
+function reply(output) {
+  process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PostToolUse', updatedToolOutput: output } }));
+}
+
 function main() {
   let input = '';
   process.stdin.on('data', c => { input += c; });
@@ -70,6 +91,17 @@ function main() {
       const r = p.tool_response;
       // Only the known Bash shape. Anything else is left untouched.
       if (p.tool_name !== 'Bash' || !r || typeof r.stdout !== 'string') return;
+      if (typeof r.persistedOutputPath === 'string') {
+        // stdout is only a preview: never trim it, or the marker would point at a partial copy.
+        const full = persisted(r);
+        if (full === null) return;
+        const t = trim(full, r.persistedOutputPath);
+        if (!t) return;
+        // stderr is kept as received; the fields that made Claude Code show a preview go.
+        const { persistedOutputPath, persistedOutputSize, stdoutHoldsOutputEnd, ...rest } = r;
+        reply({ ...rest, stdout: t.result });
+        return;
+      }
       const text = r.stderr ? `${r.stdout}\n${r.stderr}` : r.stdout;
       if (text.length <= LIMIT) return;
       const dir = path.join(os.tmpdir(), 'parco', String(p.session_id || 'session').replace(/[^\w-]/g, ''));
@@ -80,9 +112,7 @@ function main() {
         fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
         fs.writeFileSync(file, text, { mode: 0o600 });
       }
-      process.stdout.write(JSON.stringify({
-        hookSpecificOutput: { hookEventName: 'PostToolUse', updatedToolOutput: { ...r, stdout: t.result, stderr: '' } },
-      }));
+      reply({ ...r, stdout: t.result, stderr: '' });
     } catch (e) {} // silent: the original output stays
   });
 }
