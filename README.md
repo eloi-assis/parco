@@ -9,7 +9,7 @@ Veja [Outros agentes](#outros-agentes).
 
 | Arquivo | Para que serve |
 |---|---|
-| `skills/parco/SKILL.md` | As regras (cerca de 2,7 mil caracteres, perto de 650 tokens por sessão). Única fonte da verdade. |
+| `skills/parco/SKILL.md` | As regras (cerca de 2,8 mil caracteres, perto de 700 tokens por sessão). Única fonte da verdade. |
 | `AGENTS.md` | As mesmas regras como um bloco entre marcadores, o que `install.js` põe nos projetos. Um teste garante que é igual. |
 | `install.js` | Põe o bloco de regras no `AGENTS.md` (ou outro arquivo) de um projeto sem mexer no resto. Veja [Outros agentes](#outros-agentes). |
 | `hooks/activate.js` | Coloca as regras no início de cada sessão e em cada subagente. Não repete na sessão quando o Claude Code já carrega o bloco do `AGENTS.md` ou do `CLAUDE.md`. |
