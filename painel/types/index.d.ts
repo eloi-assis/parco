@@ -33,7 +33,7 @@ declare module 'claude-code' {
       cache: { lido: number; gravado: number; novo: number }
       /** Os cortes mais recentes do aparador, do mais antigo ao último. */
       cortes: Shaped<Corte[]>
-      /** Tokens que os cortes tiraram e que seguem no contexto de cada fio: '' é a conversa, os outros são subagentes. Uma compactação do fio tira o dele; só os 50 fios mais recentes ficam. */
+      /** Tokens que os cortes tiraram e que seguem no contexto de cada fio: '' é a conversa, os outros são subagentes. Uma compactação do fio tira o dele; só os 200 fios de corte mais recente ficam, a conversa sempre. */
       vivos: Record<string, number>
       /** O custo da sessão quando a contagem começou: o que veio antes fica fora da economia em dólares. */
       custoBase: number
