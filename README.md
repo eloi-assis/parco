@@ -81,11 +81,11 @@ As regras foram escritas e conferidas com modelos Claude. Em modelos GPT e Gemin
 
 `painel/` é um segundo plugin, `parco-painel`: um mod do Claude Code, ou seja, um módulo de hooks em TypeScript que desenha na interface. Ele mostra o custo da sessão enquanto ela acontece:
 
-- uma faixa acima do prompt com as idas ao modelo (os pedidos dos turnos, dos subagentes e das compactações), os tokens reenviados (a entrada de cada um desses pedidos, cache lido e gravado incluídos), o custo estimado da sessão e o tamanho da conversa. O custo é a mesma estimativa do `/cost`, não a fatura, e inclui pedidos que o engine não mostra a um mod, como os de título e os do classificador do modo automático. "Ocultar" ou `/parco-painel` esconde e mostra a faixa;
-- um aviso quando o aparador corta uma saída do Bash, com as linhas e os caracteres antes e depois e onde está a saída inteira (o arquivo do Claude Code, quando ele mesmo já tinha cortado a saída antes do parco);
+- uma faixa acima do prompt: a conversa numa barra que enche até 100 mil tokens (verde, amarela a partir de 70 mil, vermelha acima), o que cada uma das 20 idas mais recentes reenviou num pequeno gráfico, com o total reenviado e o número de idas, e o custo estimado da sessão. Idas são os pedidos ao modelo dos turnos, dos subagentes e das compactações; o reenviado é a entrada de cada um, cache lido e gravado incluídos. O custo é a mesma estimativa do `/cost`, não a fatura, e inclui pedidos que o engine não mostra a um mod, como os de título e os do classificador do modo automático. Acima de 100 mil tokens, fora de um turno, um botão "Compactar" faz o mesmo que `/compact`. "Ocultar" ou `/parco-painel` esconde e mostra a faixa; numa janela estreita o gráfico sai;
+- sob cada chamada do Bash que o aparador cortou, uma barra com as linhas que o modelo recebeu e quantas a saída tinha (no celular, num cartão sob a chamada), e um aviso curto na hora do corte, que cobre a chamada que o transcript dobra num grupo. A última linha da saída cortada diz onde está a saída inteira;
 - um lembrete de `/compact` quando a conversa principal passa de 100 mil tokens, repetido a cada 50 mil a mais, contados a partir do último lembrete ou de onde a conversa encolheu.
 
-Instala-se como o parco, pelo `eloipa-plugins`: ligue o `parco-painel` na conta, ou rode `/plugin install parco-painel@eloipa-plugins`. O aviso de corte precisa do parco; o resto funciona sem ele. `PARCO=off` desliga o painel também.
+Instala-se como o parco, pelo `eloipa-plugins`: ligue o `parco-painel` na conta, ou rode `/plugin install parco-painel@eloipa-plugins`. O aviso e a barra de corte precisam do parco; o resto funciona sem ele. `PARCO=off` desliga o painel também.
 
 ## Helper externo (opcional)
 
@@ -124,4 +124,4 @@ Claude Code 2.1.337, e o caso da saída que o próprio Claude Code já salvou, n
 simulado, não com um modelo real. O Claude Code já limita a saída de Bash a cerca de 30 mil
 caracteres; nos comandos ruidosos de linhas curtas o hook reduz isso para perto de 4 mil.
 
-O painel foi testado no Claude Code 2.1.354 com um engine simulado (`painel/tests/`); a faixa e o aviso de corte foram vistos numa sessão na nuvem, com o mod carregado da pasta de desenvolvimento. Um plugin com mod sincronizado pela conta ainda não foi testado.
+O painel foi testado no Claude Code 2.1.358 com um engine simulado (`painel/tests/`). A versão 0.1.0, só texto, foi vista funcionando em sessões novas, instalada pela conta. A 0.2.0, com as barras e o gráfico, por enquanto só passou pelo engine simulado.
