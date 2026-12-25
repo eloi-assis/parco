@@ -38,7 +38,8 @@ function scrub(text) {
 }
 
 // Lossy, used only above LIMIT: head + problem lines with context + tail.
-function elide(text, savedTo) {
+// `total` is the line count of the output as received, before scrub folded repeats: the marker reports it.
+function elide(text, savedTo, total) {
   const lines = text.split('\n');
   if (lines.length <= HEAD + TAIL) return null; // few very long lines: leave as is
   const strong = [], weak = [];
@@ -62,7 +63,7 @@ function elide(text, savedTo) {
   if (rest > 0) middle.push(`[... ${rest} lines omitted ...]`);
   return [
     ...lines.slice(0, HEAD), ...middle, ...lines.slice(-TAIL),
-    `[parco: output trimmed from ${lines.length} lines; ${problems > MAX_SALVAGE
+    `[parco: output trimmed from ${total} lines; ${problems > MAX_SALVAGE
       ? `only ${MAX_SALVAGE} of the ${problems} lines that look like problems were kept, errors first`
       : 'lines that look like problems were kept'}. Output as received saved to: ${savedTo} (read it with Grep or a ranged Read if anything seems missing).]`,
   ].join('\n');
@@ -70,7 +71,7 @@ function elide(text, savedTo) {
 
 function trim(text, savedTo) {
   const scrubbed = scrub(text);
-  const result = scrubbed.length > LIMIT ? (elide(scrubbed, savedTo) || scrubbed) : scrubbed;
+  const result = scrubbed.length > LIMIT ? (elide(scrubbed, savedTo, text.split('\n').length) || scrubbed) : scrubbed;
   return result.length < text.length * 0.9 ? { result, lossy: result !== scrubbed } : null;
 }
 

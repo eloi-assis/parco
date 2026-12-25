@@ -89,6 +89,15 @@ test('a saved output that would stay over twice the limit keeps Claude Code\'s p
   assert.ok(trim(fs.readFileSync(file, 'utf8'), '/tmp/x').lossy);
 });
 
+test('the marker counts the lines as received, repeats included', () => {
+  // The painel draws "kept of original" from this number, so folded repeats must not shrink it.
+  const distinct = n => Array.from({ length: n }, (_, i) => `step ${i} of a long ${'build '.repeat(10)}log`);
+  const text = [...distinct(200), ...Array(3000).fill('waiting for build...'), ...distinct(200)].join('\n');
+  const out = trim(text, '/tmp/x.log');
+  assert.ok(out.lossy);
+  assert.match(out.result.slice(out.result.lastIndexOf('\n') + 1), /^\[parco: output trimmed from 3400 lines;/);
+});
+
 test('the skill body stays under 3,200 characters', () => {
   // Every character of it is paid in every session (sentinel/PROMPT.md, step 3).
   const body = fs.readFileSync(path.join(__dirname, '..', 'skills/parco/SKILL.md'), 'utf8').replace(/^---[\s\S]*?\n---\n/, '').trim();

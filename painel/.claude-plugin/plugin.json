@@ -1,7 +1,7 @@
 {
   "name": "parco-painel",
-  "version": "0.1.0",
-  "description": "Mostra o custo da sessão enquanto ela acontece: faixa com idas ao modelo, tokens reenviados e custo; aviso quando o aparador do parco corta uma saída do Bash; lembrete de /compact quando a conversa fica grande.",
+  "version": "0.3.0",
+  "description": "Mostra o custo da sessão enquanto ela acontece: faixa compacta com a conversa numa barra, o reenvio de cada ida num gráfico e o custo; um clique nela abre um painel com a economia estimada do parco, as idas, o cache, o que ocupa a conversa e os cortes; barra sob a saída do Bash que o aparador cortou; lembrete e botão de /compact quando a conversa fica grande.",
   "types": "./types/index.d.ts",
   "author": {
     "name": "eloi-assis"
