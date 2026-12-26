@@ -9,9 +9,11 @@ const { block, apply, START, END } = require('../install.js');
 const root = path.join(__dirname, '..');
 const install = (...args) => execFileSync('node', [path.join(root, 'install.js'), ...args], { encoding: 'utf8' });
 
-test('AGENTS.md is the installed block of the skill body', () => {
-  // After editing skills/parco/SKILL.md, run `node install.js` here.
-  assert.strictEqual(fs.readFileSync(path.join(root, 'AGENTS.md'), 'utf8'), block());
+test('AGENTS.md opens with the installed block of the skill body', () => {
+  // After editing skills/parco/SKILL.md, run `node install.js` here. Text after the block is the project's own.
+  const agents = fs.readFileSync(path.join(root, 'AGENTS.md'), 'utf8');
+  assert.ok(agents.startsWith(block()));
+  assert.strictEqual(apply(agents, false), null);
   const body = fs.readFileSync(path.join(root, 'skills/parco/SKILL.md'), 'utf8').replace(/^---[\s\S]*?\n---\n/, '').trim();
   assert.strictEqual(block().replace(/^#(#+) /gm, '$1 '), `${START}\n${body}\n${END}\n`);
 });
