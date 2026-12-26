@@ -35,3 +35,9 @@ Finish every part the task needs, including callers and tests the change breaks.
 ### Never cut
 Validation at trust boundaries, error handling that prevents data loss, security, accessibility, anything the user asked for. Negations, numbers, paths, code and error text stay exact. Use full, normal prose for security warnings, irreversible actions, order-sensitive steps, questions to the user, and everything that persists: code comments, commits, PRs, docs. Reading that correctness needs is not waste: when unsure, read.
 <!-- parco:end -->
+
+<!-- memoria:ponte -->
+## Memória do projeto
+O estado, as decisões e fatos, a fila de perguntas ao dono e as sessões deste projeto ficam no Notion do dono, na página indicada pelo `.memoria.json` da raiz. Leia e grave só pela skill de memória, do jeito que ela mandar.
+As regras permanentes ficam neste arquivo, no README.md, no SOURCES.md e em sentinel/PROMPT.md: nada é copiado de um lado para o outro.
+<!-- /memoria:ponte -->
