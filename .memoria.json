@@ -1,0 +1,13 @@
+{
+  "versao": 2,
+  "projeto": "parco",
+  "pagina_mae": "441988b63cce81ed9c13df797578f64b",
+  "segredo": "MEMORIA_TOKEN",
+  "bases": {
+    "Decisões & Fatos": "441988b63cce815d999de81b97a50e0e",
+    "Sessões": "441988b63cce8144a087d1397e910c44",
+    "Fila": "441988b63cce810588a2cb32b9988eaf"
+  },
+  "coleta": { "modo": "automatica", "a_cada_turnos": 10 },
+  "pontes": ["AGENTS.md"]
+}
