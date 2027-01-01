@@ -16,4 +16,6 @@ under non-commercial, source-available or copyleft terms.
 - drona23/claude-token-efficient (MIT): do not re-read unchanged files; keep the
   rules file small; test each rule against the bare model.
 - zdk/lowfat (Apache-2.0): summary-first git output.
-- microsoft/TokenEconomizer (MIT): repository facts, "same failure twice".
+- microsoft/TokenEconomizer (MIT): repository facts, "same failure twice",
+  leaving out built-in tools that go unused (parco-audit).
+- lumpen-mya/claude-handoff (MIT): earlier auto-compaction (parco-audit).
